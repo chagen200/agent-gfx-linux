@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Agent RTx
+Name=Agent GPU
 Comment=Local AI GPU Autopilot for Steam Deck & Handhelds
-Exec=agentrtx_linux tray
-Icon=agentrtx_linux
+Exec=agentgpu tray
+Icon=agentgpu
 Terminal=false
 Categories=System;Utility;Game;
 StartupNotify=false

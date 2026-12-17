@@ -1,4 +1,4 @@
-"""Agent RTx Linux - Frozen entry point.
+"""Agent GPU - Frozen entry point.
 
 Double-clicked (no args) launches the tray app; otherwise forwards to CLI.
 """

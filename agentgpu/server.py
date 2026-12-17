@@ -95,7 +95,7 @@ def create_app(sentinel: Optional[Sentinel] = None) -> FastAPI:
         idx = STATIC / "index.html"
         if idx.exists():
             return HTMLResponse(idx.read_text(encoding="utf-8"))
-        return HTMLResponse("<h1>Agent RTx</h1><p>UI missing.</p>")
+        return HTMLResponse("<h1>Agent GPU</h1><p>UI missing.</p>")
 
     @app.get("/health")
     def health():

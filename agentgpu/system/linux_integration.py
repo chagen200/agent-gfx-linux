@@ -111,7 +111,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart={sys.executable} -m agentrtx_linux tray
+ExecStart={sys.executable} -m agentgpu tray
 Restart=on-failure
 RestartSec=5
 Environment=DISPLAY=:0
@@ -165,7 +165,7 @@ DESKTOP_ENTRY = f"""[Desktop Entry]
 Type=Application
 Name={APP_NAME}
 Comment=Local AI GPU Autopilot
-Exec={sys.executable} -m agentrtx_linux tray
+Exec={sys.executable} -m agentgpu tray
 Icon=agentrtx
 Terminal=false
 Categories=System;Utility;
@@ -189,7 +189,7 @@ def install_autostart() -> dict:
 # ---------------------------------------------------------------------------
 # Sudoers drop-in (for headless/embedded where polkit not available)
 # ---------------------------------------------------------------------------
-SUDOERS_DROPIN = """# Agent RTx - GPU management without password for users in video group
+SUDOERS_DROPIN = """# Agent GPU - GPU management without password for users in video group
 %video ALL=(ALL) NOPASSWD: /usr/bin/nvidia-smi, /usr/bin/rocm-smi, /usr/bin/intel_gpu_top
 """
 

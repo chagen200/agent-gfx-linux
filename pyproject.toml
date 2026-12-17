@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentrtx-linux"
+name = "agent-gpu"
 version = "0.1.3"
-description = "Agent RTx Linux - Local AI GPU Autopilot for Steam Deck and handheld PCs"
+description = "Agent GPU - Local AI GPU Autopilot for Steam Deck and handheld PCs"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Chase Hagen", email = "chagen200@github.com"}]
@@ -48,7 +48,7 @@ gui = [
 ]
 
 [project.scripts]
-agentrtx_linux = "agentrtx_linux.__main__:main"
+agentgpu = "agentgpu.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/chagen200/agent-rtx-linux"
@@ -57,7 +57,7 @@ Issues = "https://github.com/chagen200/agent-rtx-linux/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["agentrtx_linux*"]
+include = ["agentgpu*"]
 
 [tool.setuptools.package-data]
 "*" = ["static/*", "Modelfile"]

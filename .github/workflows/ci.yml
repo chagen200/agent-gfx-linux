@@ -38,24 +38,24 @@ jobs:
 
       - name: Lint with Ruff
         run: |
-          ruff check agentrtx_linux/ --output-format=github 2>/dev/null || echo "ruff not available"
+          ruff check agentgpu/ --output-format=github 2>/dev/null || echo "ruff not available"
 
       - name: Type-check with MyPy
         run: |
-          mypy agentrtx_linux/ --ignore-missing-imports --no-error-summary 2>/dev/null || echo "mypy not available"
+          mypy agentgpu/ --ignore-missing-imports --no-error-summary 2>/dev/null || echo "mypy not available"
 
       - name: Verify imports
         run: |
-          python -c "import agentrtx_linux; print('agentrtx_linux import OK')"
-          python -c "from agentrtx_linux.agent import Sentinel; print('Sentinel import OK')"
-          python -c "from agentrtx_linux.optimizer import AutoOptimizer; print('AutoOptimizer import OK')"
-          python -c "from agentrtx_linux.policy import OllamaSupervisor; print('OllamaSupervisor import OK')"
-          python -c "from agentrtx_linux.game_profiles import get_store; print('Game profiles import OK')"
-          python -c "from agentrtx_linux.scheduler import Scheduler; print('Scheduler import OK')"
-          python -c "from agentrtx_linux.multi_gpu import enumerate_gpus; print('Multi-GPU import OK')"
-          python -c "from agentrtx_linux.stress import StressTest; print('StressTest import OK')"
-          python -c "from agentrtx_linux.mem_tuner import tune_memory_offset; print('Mem tuner import OK')"
-          python -c "from agentrtx_linux.system.linux_integration import install_polkit; print('Linux integration import OK')"
+          python -c "import agentgpu; print('agentgpu import OK')"
+          python -c "from agentgpu.agent import Sentinel; print('Sentinel import OK')"
+          python -c "from agentgpu.optimizer import AutoOptimizer; print('AutoOptimizer import OK')"
+          python -c "from agentgpu.policy import OllamaSupervisor; print('OllamaSupervisor import OK')"
+          python -c "from agentgpu.game_profiles import get_store; print('Game profiles import OK')"
+          python -c "from agentgpu.scheduler import Scheduler; print('Scheduler import OK')"
+          python -c "from agentgpu.multi_gpu import enumerate_gpus; print('Multi-GPU import OK')"
+          python -c "from agentgpu.stress import StressTest; print('StressTest import OK')"
+          python -c "from agentgpu.mem_tuner import tune_memory_offset; print('Mem tuner import OK')"
+          python -c "from agentgpu.system.linux_integration import install_polkit; print('Linux integration import OK')"
 
   build-appimage:
     needs: lint-and-test
@@ -91,28 +91,28 @@ jobs:
       - name: Build with PyInstaller
         run: |
           pyinstaller --noconfirm --onefile --windowed \
-            --add-data "agentrtx_linux/static:agentrtx_linux/static" \
-            --add-data "agentrtx_linux/Modelfile:agentrtx_linux" \
-            --hidden-import=agentrtx_linux.backend.gpu \
-            --hidden-import=agentrtx_linux.optimizer \
-            --hidden-import=agentrtx_linux.game_profiles \
-            --hidden-import=agentrtx_linux.scheduler \
-            --hidden-import=agentrtx_linux.multi_gpu \
-            --hidden-import=agentrtx_linux.stress \
-            --hidden-import=agentrtx_linux.mem_tuner \
-            --hidden-import=agentrtx_linux.system.linux_integration \
+            --add-data "agentgpu/static:agentgpu/static" \
+            --add-data "agentgpu/Modelfile:agentgpu" \
+            --hidden-import=agentgpu.backend.gpu \
+            --hidden-import=agentgpu.optimizer \
+            --hidden-import=agentgpu.game_profiles \
+            --hidden-import=agentgpu.scheduler \
+            --hidden-import=agentgpu.multi_gpu \
+            --hidden-import=agentgpu.stress \
+            --hidden-import=agentgpu.mem_tuner \
+            --hidden-import=agentgpu.system.linux_integration \
             --hidden-import=gi.repository.Gtk \
             --hidden-import=gi.repository.AppIndicator3 \
             --hidden-import=gi.repository.GLib \
             --hidden-import=cairosvg \
-            agentrtx_linux/__main__.py
+            agentgpu/__main__.py
 
       - name: Create AppImage
         uses: linuxdeploy/Action@main
         with:
           appdir: ./AppDir
-          executable: dist/agentrtx_linux
-          desktop-file: agentrtx_linux.desktop
+          executable: dist/agentgpu
+          desktop-file: agentgpu.desktop
           icon-file: assets/icon.png
           output: AppImage
 
@@ -121,7 +121,7 @@ jobs:
         with:
           name: AgentRTx-Linux
           path: |
-            dist/agentrtx_linux
+            dist/agentgpu
             *.AppImage
           retention-days: 7
 
@@ -144,7 +144,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Agent RTx Linux v${{ github.run_number }}
+          name: Agent GPU v${{ github.run_number }}
           body: |
             Automated Linux build #${{ github.run_number }}
             
@@ -162,7 +162,7 @@ jobs:
             ## Changes
             ${{ github.event.head_commit.message }}
           files: |
-            dist/agentrtx_linux
+            dist/agentgpu
             *.AppImage
           draft: false
           prerelease: false

@@ -1,4 +1,4 @@
-# Contributing to Agent RTx Linux
+# Contributing to Agent GPU
 
 Thank you for your interest in contributing to the Linux port!
 
@@ -29,8 +29,8 @@ pip install -e ".[gui,gpu,dev]"
 pytest tests/ -v
 
 # 5. Lint
-ruff check agentrtx_linux/
-mypy agentrtx_linux/ --ignore-missing-imports
+ruff check agentgpu/
+mypy agentgpu/ --ignore-missing-imports
 ```
 
 ## 🐧 Linux-Specific Guidelines
@@ -44,7 +44,7 @@ mypy agentrtx_linux/ --ignore-missing-imports
 
 ## 🎮 Adding Mobile GPU Presets
 
-Edit `agentrtx_linux/optimizer.py` — `PRESETS` dict:
+Edit `agentgpu/optimizer.py` — `PRESETS` dict:
 
 ```python
 "rtx 4060 mobile": {
@@ -60,7 +60,7 @@ Edit `agentrtx_linux/optimizer.py` — `PRESETS` dict:
 
 ## 🎯 Adding Linux Game Profiles
 
-Edit `agentrtx_linux/game_profiles.py`:
+Edit `agentgpu/game_profiles.py`:
 
 ```python
 "game-linux.exe": GameProfile(
@@ -91,8 +91,8 @@ Edit `agentrtx_linux/game_profiles.py`:
 pip install -e ".[gui,gpu]"
 pip install pyinstaller
 pyinstaller --noconfirm --onefile --windowed \
-  --add-data "agentrtx_linux/static:agentrtx_linux/static" \
-  agentrtx_linux/__main__.py
+  --add-data "agentgpu/static:agentgpu/static" \
+  agentgpu/__main__.py
 
 # CI builds AppImage via linuxdeploy (see .github/workflows/ci.yml)
 ```
@@ -104,7 +104,7 @@ Include:
 - OS (SteamOS 3.x, Bazzite, ChimeraOS, Arch, Ubuntu, etc.)
 - GPU (dGPU/iGPU model)
 - Steps to reproduce
-- `agentrtx_linux doctor` output
+- `agentgpu doctor` output
 - Logs (`~/.cache/agentrtx/logs/app.log`)
 
 ## 💡 Feature Requests

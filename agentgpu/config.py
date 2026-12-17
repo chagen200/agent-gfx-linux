@@ -1,7 +1,7 @@
 """Linux configuration constants."""
 from __future__ import annotations
 
-APP_NAME = "Agent RTx"
+APP_NAME = "Agent GPU"
 APP_VERSION = "0.1.3-linux"
 APP_TAGLINE = "A tiny local AI agent that tunes your GPU live."
 
@@ -40,7 +40,7 @@ SAFE_FAN_MAX = 90
 SAFE_POWER_FRACTION = 1.0
 
 ADVANCED_WARNING = (
-    "ADVANCED / OVERCLOCKING MODE. Enabling this lets Agent RTx push your GPU "
+    "ADVANCED / OVERCLOCKING MODE. Enabling this lets Agent GPU push your GPU "
     "ABOVE factory settings (positive clock offsets, manual fan, higher power "
     "budget where the board allows). Overclocking or overvolting can cause "
     "instability, crashes, data loss, increased heat/wear, and may void your "
