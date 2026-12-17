@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentrtx-linux"
+version = "0.1.3"
+description = "Agent RTx Linux - Local AI GPU Autopilot for Steam Deck and handheld PCs"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Chase Hagen", email = "chagen200@github.com"}]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Hardware :: Hardware Drivers",
+    "Topic :: Games/Entertainment",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.109",
+    "uvicorn>=0.27",
+    "pydantic>=2.6",
+    "pynvml>=11.5",
+    "psutil>=5.9",
+    "prometheus-client>=0.19",
+    "pillow>=10.0",
+    "pycairosvg>=2.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.1.0",
+    "mypy>=1.7",
+]
+gpu = [
+    "rocm-smi>=6.0; sys_platform == 'linux'",
+    "intel-gpu-tools>=2.0; sys_platform == 'linux'",
+]
+gui = [
+    "pygobject>=3.44; sys_platform == 'linux'",
+    "cairosvg>=2.5; sys_platform == 'linux'",
+]
+
+[project.scripts]
+agentrtx_linux = "agentrtx_linux.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/chagen200/agent-rtx-linux"
+Repository = "https://github.com/chagen200/agent-rtx-linux"
+Issues = "https://github.com/chagen200/agent-rtx-linux/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agentrtx_linux*"]
+
+[tool.setuptools.package-data]
+"*" = ["static/*", "Modelfile"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "I", "W", "UP", "B", "C4", "PTH"]
+ignore = ["PTH118", "PTH120"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
