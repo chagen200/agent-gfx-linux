@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Optional
 
 from ..config import APP_NAME, APP_VERSION, ICON_DEFAULT
-from .icons import make_icon
+from .icons import make_icon, NAMES
+from ..settings import settings
 
 log = logging.getLogger("agentrtx.linux.tray")
 
@@ -236,7 +237,13 @@ class LinuxTrayApp:
     def _update_icon(self):
         if self._indicator:
             try:
-                icon_path = make_icon(size=24).convert("RGBA")
+                vendor = "unknown"
+                try:
+                    g = self.sentinel.gpu.static
+                    vendor = g.get("vendor", "unknown")
+                except Exception:
+                    pass
+                icon_path = make_icon(name=settings.get("icon", ICON_DEFAULT), size=24, vendor=vendor).convert("RGBA")
                 # Save to temp and set
                 import tempfile
                 with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
@@ -247,12 +254,20 @@ class LinuxTrayApp:
 
     def _tooltip_loop(self):
         last_icon = None
+        last_vendor = "unknown"
         while not self._stop.is_set():
             try:
                 from ..settings import settings
                 cur = settings.get("icon")
-                if cur != last_icon:
+                vendor = "unknown"
+                try:
+                    g = self.sentinel.gpu.static
+                    vendor = g.get("vendor", "unknown")
+                except Exception:
+                    pass
+                if cur != last_icon or vendor != last_vendor:
                     last_icon = cur
+                    last_vendor = vendor
                     self._update_icon()
 
                 t = self.sentinel.telemetry[-1] if self.sentinel.telemetry else {}
@@ -290,8 +305,14 @@ class LinuxTrayApp:
                 import gi
                 gi.require_version("Gtk", "3.0")
                 from gi.repository import Gtk
+                vendor = "unknown"
+                try:
+                    g = self.sentinel.gpu.static
+                    vendor = g.get("vendor", "unknown")
+                except Exception:
+                    pass
                 self._indicator = Gtk.StatusIcon()
-                self._indicator.set_from_pixbuf(make_icon(24))
+                self._indicator.set_from_pixbuf(make_icon(name=settings.get("icon", ICON_DEFAULT), size=24, vendor=vendor))
                 self._indicator.set_tooltip_text(APP_NAME)
                 self._indicator.connect("popup-menu", self._on_popup_menu)
                 log.info("Using Gtk.StatusIcon (deprecated)")
