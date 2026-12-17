@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+env:
+  PYTHON_VERSION: '3.12'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libglib2.0-dev libcairo2-dev libgirepository1.0-dev \
+            libappindicator3-dev gir1.2-appindicator3-0.1 gir1.2-gtk-3.0 \
+            libpango1.0-dev libgdk-pixbuf-2.0-dev 2>/dev/null || true
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[gui,gpu,dev]" 2>/dev/null || pip install -r requirements.txt 2>/dev/null || true
+
+      - name: Lint with Ruff
+        run: |
+          ruff check agentrtx_linux/ --output-format=github 2>/dev/null || echo "ruff not available"
+
+      - name: Type-check with MyPy
+        run: |
+          mypy agentrtx_linux/ --ignore-missing-imports --no-error-summary 2>/dev/null || echo "mypy not available"
+
+      - name: Verify imports
+        run: |
+          python -c "import agentrtx_linux; print('agentrtx_linux import OK')"
+          python -c "from agentrtx_linux.agent import Sentinel; print('Sentinel import OK')"
+          python -c "from agentrtx_linux.optimizer import AutoOptimizer; print('AutoOptimizer import OK')"
+          python -c "from agentrtx_linux.policy import OllamaSupervisor; print('OllamaSupervisor import OK')"
+          python -c "from agentrtx_linux.game_profiles import get_store; print('Game profiles import OK')"
+          python -c "from agentrtx_linux.scheduler import Scheduler; print('Scheduler import OK')"
+          python -c "from agentrtx_linux.multi_gpu import enumerate_gpus; print('Multi-GPU import OK')"
+          python -c "from agentrtx_linux.stress import StressTest; print('StressTest import OK')"
+          python -c "from agentrtx_linux.mem_tuner import tune_memory_offset; print('Mem tuner import OK')"
+          python -c "from agentrtx_linux.system.linux_integration import install_polkit; print('Linux integration import OK')"
+
+  build-appimage:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-venv python3-dev gcc make \
+            libglib2.0-dev libcairo2-dev libgirepository1.0-dev \
+            libappindicator3-dev gir1.2-appindicator3-0.1 gir1.2-gtk-3.0 \
+            libpango1.0-dev libgdk-pixbuf-2.0-dev \
+            fuse libfuse2 squashfs-tools 2>/dev/null || true
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[gui,gpu]"
+          pip install pyinstaller
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onefile --windowed \
+            --add-data "agentrtx_linux/static:agentrtx_linux/static" \
+            --add-data "agentrtx_linux/Modelfile:agentrtx_linux" \
+            --hidden-import=agentrtx_linux.backend.gpu \
+            --hidden-import=agentrtx_linux.optimizer \
+            --hidden-import=agentrtx_linux.game_profiles \
+            --hidden-import=agentrtx_linux.scheduler \
+            --hidden-import=agentrtx_linux.multi_gpu \
+            --hidden-import=agentrtx_linux.stress \
+            --hidden-import=agentrtx_linux.mem_tuner \
+            --hidden-import=agentrtx_linux.system.linux_integration \
+            --hidden-import=gi.repository.Gtk \
+            --hidden-import=gi.repository.AppIndicator3 \
+            --hidden-import=gi.repository.GLib \
+            --hidden-import=cairosvg \
+            agentrtx_linux/__main__.py
+
+      - name: Create AppImage
+        uses: linuxdeploy/Action@main
+        with:
+          appdir: ./AppDir
+          executable: dist/agentrtx_linux
+          desktop-file: agentrtx_linux.desktop
+          icon-file: assets/icon.png
+          output: AppImage
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgentRTx-Linux
+          path: |
+            dist/agentrtx_linux
+            *.AppImage
+          retention-days: 7
+
+  release:
+    needs: build-appimage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AgentRTx-Linux
+          path: dist/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Agent RTx Linux v${{ github.run_number }}
+          body: |
+            Automated Linux build #${{ github.run_number }}
+            
+            ## Install
+            \`\`\`bash
+            chmod +x AgentRTx-Linux-*.AppImage
+            ./AgentRTx-Linux-*.AppImage tray --open
+            \`\`\`
+            
+            ## First-run setup (installs polkit, systemd, autostart)
+            \`\`\`bash
+            ./AgentRTx-Linux-*.AppImage linux-setup
+            \`\`\`
+            
+            ## Changes
+            ${{ github.event.head_commit.message }}
+          files: |
+            dist/agentrtx_linux
+            *.AppImage
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

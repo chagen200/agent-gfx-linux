@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Agent RTx
+Comment=Local AI GPU Autopilot for Steam Deck & Handhelds
+Exec=agentrtx_linux tray
+Icon=agentrtx_linux
+Terminal=false
+Categories=System;Utility;Game;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true
+Keywords=gpu;nvidia;amd;intel;optimization;gaming;steamdeck;
