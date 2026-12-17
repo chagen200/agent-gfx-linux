@@ -50,12 +50,11 @@ jobs:
           python -c "from agentgpu.agent import Sentinel; print('Sentinel import OK')"
           python -c "from agentgpu.optimizer import AutoOptimizer; print('AutoOptimizer import OK')"
           python -c "from agentgpu.policy import OllamaSupervisor; print('OllamaSupervisor import OK')"
-          python -c "from agentgpu.game_profiles import get_store; print('Game profiles import OK')"
-          python -c "from agentgpu.scheduler import Scheduler; print('Scheduler import OK')"
-          python -c "from agentgpu.multi_gpu import enumerate_gpus; print('Multi-GPU import OK')"
-          python -c "from agentgpu.stress import StressTest; print('StressTest import OK')"
-          python -c "from agentgpu.mem_tuner import tune_memory_offset; print('Mem tuner import OK')"
+          python -c "from agentgpu.server import create_app; print('Server import OK')"
+          python -c "from agentgpu.shaderforge import ShaderForge; print('ShaderForge import OK')"
+          python -c "from agentgpu.cs2 import CS2Profile; print('CS2Profile import OK')"
           python -c "from agentgpu.system.linux_integration import install_polkit; print('Linux integration import OK')"
+          python -c "from agentgpu.ui.tray import LinuxTrayApp; print('Tray import OK')"
 
   build-appimage:
     needs: lint-and-test
@@ -95,12 +94,12 @@ jobs:
             --add-data "agentgpu/Modelfile:agentgpu" \
             --hidden-import=agentgpu.backend.gpu \
             --hidden-import=agentgpu.optimizer \
-            --hidden-import=agentgpu.game_profiles \
-            --hidden-import=agentgpu.scheduler \
-            --hidden-import=agentgpu.multi_gpu \
-            --hidden-import=agentgpu.stress \
-            --hidden-import=agentgpu.mem_tuner \
+            --hidden-import=agentgpu.policy \
+            --hidden-import=agentgpu.server \
+            --hidden-import=agentgpu.shaderforge \
+            --hidden-import=agentgpu.cs2 \
             --hidden-import=agentgpu.system.linux_integration \
+            --hidden-import=agentgpu.ui.tray \
             --hidden-import=gi.repository.Gtk \
             --hidden-import=gi.repository.AppIndicator3 \
             --hidden-import=gi.repository.GLib \
