@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Agent GPU
+Name=Agent GFx
 Comment=Local AI GPU Autopilot for Steam Deck & Handhelds
-Exec=agentgpu tray
-Icon=agentgpu
+Exec=agentgfx tray
+Icon=agentgfx
 Terminal=false
 Categories=System;Utility;Game;
 StartupNotify=false

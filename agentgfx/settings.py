@@ -16,7 +16,7 @@ DEFAULTS = {
     "port": 8972,
     "open_dashboard_on_start": False,
     "icon": "bottle",
-    "update_url": "gh:chagen200/agent-rtx-linux",
+    "update_url": "gh:chagen200/agent-gfx-linux",
     "check_updates_on_start": False,
     "schedules": [],
 }

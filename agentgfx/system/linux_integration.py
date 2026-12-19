@@ -41,7 +41,7 @@ POLKIT_POLICY = f"""<?xml version="1.0" encoding="UTF-8"?>
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>{APP_NAME}</vendor>
-  <vendor_url>https://github.com/chagen200/agent-rtx</vendor_url>
+  <vendor_url>https://github.com/chagen200/agent-gfx</vendor_url>
   <icon_name>agentrtx</icon_name>
   <action id="org.agentrtx.manage-gpu">
     <description>Manage GPU power, clocks, and fan settings</description>
@@ -111,7 +111,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart={sys.executable} -m agentgpu tray
+ExecStart={sys.executable} -m agentgfx tray
 Restart=on-failure
 RestartSec=5
 Environment=DISPLAY=:0
@@ -165,7 +165,7 @@ DESKTOP_ENTRY = f"""[Desktop Entry]
 Type=Application
 Name={APP_NAME}
 Comment=Local AI GPU Autopilot
-Exec={sys.executable} -m agentgpu tray
+Exec={sys.executable} -m agentgfx tray
 Icon=agentrtx
 Terminal=false
 Categories=System;Utility;
@@ -189,7 +189,7 @@ def install_autostart() -> dict:
 # ---------------------------------------------------------------------------
 # Sudoers drop-in (for headless/embedded where polkit not available)
 # ---------------------------------------------------------------------------
-SUDOERS_DROPIN = """# Agent GPU - GPU management without password for users in video group
+SUDOERS_DROPIN = """# Agent GFx - GPU management without password for users in video group
 %video ALL=(ALL) NOPASSWD: /usr/bin/nvidia-smi, /usr/bin/rocm-smi, /usr/bin/intel_gpu_top
 """
 

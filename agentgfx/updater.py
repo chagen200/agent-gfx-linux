@@ -14,11 +14,11 @@ from typing import Any, Optional
 log = logging.getLogger("agentrtx.linux.updater")
 
 # Default: GitHub Releases
-DEFAULT_UPDATE_URL = "gh:chagen200/agent-rtx-linux"
+DEFAULT_UPDATE_URL = "gh:chagen200/agent-gfx-linux"
 
 
 def _resolve_url() -> str:
-    url = os.environ.get("AGENTRTX_UPDATE_URL") or "gh:chagen200/agent-rtx-linux"
+    url = os.environ.get("AGENTRTX_UPDATE_URL") or "gh:chagen200/agent-gfx-linux"
     if url.startswith("gh:"):
         repo = url[3:]
         return f"https://api.github.com/repos/{repo}/releases/latest"
@@ -34,7 +34,7 @@ def check() -> dict[str, Any]:
     """Check for updates."""
     url = _resolve_url()
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "AgentRTx"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AgentGFx"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode())
         latest = data.get("tag_name", "").lstrip("v")

@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-gpu"
-version = "0.1.3"
-description = "Agent GPU - Local AI GPU Autopilot for Steam Deck and handheld PCs"
+name = "agent-gfx"
+version = "0.2.0"
+description = "Agent GFx (Linux) - local-AI GPU autopilot for Steam Deck, ROG Ally, Legion Go and desktop Linux. NVIDIA, AMD and Intel."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Chase Hagen", email = "chagen200@github.com"}]
@@ -48,16 +48,16 @@ gui = [
 ]
 
 [project.scripts]
-agentgpu = "agentgpu.__main__:main"
+agentgfx = "agentgfx.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/chagen200/agent-rtx-linux"
-Repository = "https://github.com/chagen200/agent-rtx-linux"
-Issues = "https://github.com/chagen200/agent-rtx-linux/issues"
+Homepage = "https://github.com/chagen200/agent-gfx-linux"
+Repository = "https://github.com/chagen200/agent-gfx-linux"
+Issues = "https://github.com/chagen200/agent-gfx-linux/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["agentgpu*"]
+include = ["agentgfx*"]
 
 [tool.setuptools.package-data]
 "*" = ["static/*", "Modelfile"]

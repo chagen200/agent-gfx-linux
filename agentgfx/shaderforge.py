@@ -46,7 +46,7 @@ def run_shaderforge(
         if exe.suffix == "" or exe.name == "python":
             # Run as Python module
             cmd = [
-                sys.executable, "-m", "agentgpu.shaderforge",
+                sys.executable, "-m", "agentgfx.shaderforge",
                 "--duration", str(duration),
                 "--quality", str(quality),
                 "--scale", str(scale),
@@ -109,7 +109,7 @@ def _shaderforge_running() -> bool:
 # ---------------------------------------------------------------------------
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="Agent GPU ShaderForge - GPU workload")
+    ap = argparse.ArgumentParser(description="Agent GFx ShaderForge - GPU workload")
     ap.add_argument("--duration", type=float, default=0.0)
     ap.add_argument("--quality", type=float, default=1.0)
     ap.add_argument("--scale", type=float, default=1.0)

@@ -1,4 +1,4 @@
-# Contributing to Agent GPU
+# Contributing to Agent GFx
 
 Thank you for your interest in contributing to the Linux port!
 
@@ -15,8 +15,8 @@ Thank you for your interest in contributing to the Linux port!
 
 ```bash
 # 1. Fork & clone
-git clone https://github.com/YOUR_USERNAME/agent-rtx-linux
-cd agent-rtx-linux
+git clone https://github.com/YOUR_USERNAME/agent-gfx-linux
+cd agent-gfx-linux
 
 # 2. Create venv
 python -m venv .venv
@@ -29,8 +29,8 @@ pip install -e ".[gui,gpu,dev]"
 pytest tests/ -v
 
 # 5. Lint
-ruff check agentgpu/
-mypy agentgpu/ --ignore-missing-imports
+ruff check agentgfx/
+mypy agentgfx/ --ignore-missing-imports
 ```
 
 ## 🐧 Linux-Specific Guidelines
@@ -44,7 +44,7 @@ mypy agentgpu/ --ignore-missing-imports
 
 ## 🎮 Adding Mobile GPU Presets
 
-Edit `agentgpu/optimizer.py` — `PRESETS` dict:
+Edit `agentgfx/optimizer.py` — `PRESETS` dict:
 
 ```python
 "rtx 4060 mobile": {
@@ -60,7 +60,7 @@ Edit `agentgpu/optimizer.py` — `PRESETS` dict:
 
 ## 🎯 Adding Linux Game Profiles
 
-Edit `agentgpu/game_profiles.py`:
+Edit `agentgfx/game_profiles.py`:
 
 ```python
 "game-linux.exe": GameProfile(
@@ -91,8 +91,8 @@ Edit `agentgpu/game_profiles.py`:
 pip install -e ".[gui,gpu]"
 pip install pyinstaller
 pyinstaller --noconfirm --onefile --windowed \
-  --add-data "agentgpu/static:agentgpu/static" \
-  agentgpu/__main__.py
+  --add-data "agentgfx/static:agentgfx/static" \
+  agentgfx/__main__.py
 
 # CI builds AppImage via linuxdeploy (see .github/workflows/ci.yml)
 ```
@@ -104,7 +104,7 @@ Include:
 - OS (SteamOS 3.x, Bazzite, ChimeraOS, Arch, Ubuntu, etc.)
 - GPU (dGPU/iGPU model)
 - Steps to reproduce
-- `agentgpu doctor` output
+- `agentgfx doctor` output
 - Logs (`~/.cache/agentrtx/logs/app.log`)
 
 ## 💡 Feature Requests
@@ -118,4 +118,4 @@ Handheld-specific ideas welcome:
 
 ---
 
-**Questions?** Open a [Discussion](https://github.com/chagen200/agent-rtx-linux/discussions).
+**Questions?** Open a [Discussion](https://github.com/chagen200/agent-gfx-linux/discussions).

@@ -1,4 +1,4 @@
-"""Agent GPU command-line interface."""
+"""Agent GFx command-line interface."""
 from __future__ import annotations
 
 import argparse
@@ -35,8 +35,8 @@ def cmd_doctor(args) -> int:
     model = sup.resolve()
     print(f"supervisor model: {model or 'NONE FOUND'}  available={sup.available()}")
     if not model:
-        print("  -> build it:  agentgpu model --build")
-    print(f"mangohud: {__import__('agentgpu.presentmon', fromlist=['available']).available()}")
+        print("  -> build it:  agentgfx model --build")
+    print(f"mangohud: {__import__('agentgfx.presentmon', fromlist=['available']).available()}")
     try:
         from . import cs2
         info = cs2.find_cs2()
@@ -218,7 +218,7 @@ def cmd_gpus(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="agentgpu", description="Agent GPU - local-AI GPU autopilot")
+    ap = argparse.ArgumentParser(prog="agentgfx", description="Agent GFx - local-AI GPU autopilot")
     sub = ap.add_subparsers(dest="cmd")
 
     p = sub.add_parser("doctor"); p.set_defaults(func=cmd_doctor)

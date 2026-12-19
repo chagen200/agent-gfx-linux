@@ -49,7 +49,7 @@ class LinuxTrayApp:
     def _quick_optimize(self, *args):
         def _run():
             try:
-                self._notify("Agent GPU", "Auto-optimize started…")
+                self._notify("Agent GFx", "Auto-optimize started…")
                 from ..optimizer import AutoOptimizer
                 opt = getattr(self.sentinel, "_optimizer", None)
                 if not opt:
@@ -57,7 +57,7 @@ class LinuxTrayApp:
                     self.sentinel._optimizer = opt
                 det = opt.detect()
                 result = opt.optimize(quick=True, duration=5.0)
-                self._notify("Agent GPU", f"Optimized! {result.fps_change_pct:+.1f}% FPS, {result.power_change_w:+.1f}W, {result.temp_change_c:+.1f}°C")
+                self._notify("Agent GFx", f"Optimized! {result.fps_change_pct:+.1f}% FPS, {result.power_change_w:+.1f}W, {result.temp_change_c:+.1f}°C")
             except Exception as exc:
                 self._notify("Optimize failed", str(exc))
         threading.Thread(target=_run, daemon=True).start()
@@ -102,7 +102,7 @@ class LinuxTrayApp:
             self._notify("Update available", f"{st['current']} -> {st['latest']}")
             self._open_dashboard()
         else:
-            self._notify("Agent GPU", f"Up to date (v{st['current']}).")
+            self._notify("Agent GFx", f"Up to date (v{st['current']}).")
 
     def _about(self, *args):
         g = self.sentinel.gpu.static

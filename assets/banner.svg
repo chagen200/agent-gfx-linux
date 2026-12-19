@@ -67,7 +67,7 @@
   
   <!-- Main text -->
   <text x="600" y="135" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="800" fill="white" filter="url(#textGlow)">
-    <tspan fill="url(#accent)">Agent</tspan>RTx Linux
+    <tspan fill="url(#accent)">Agent</tspan> GFx Linux
   </text>
   
   <!-- Subtitle -->

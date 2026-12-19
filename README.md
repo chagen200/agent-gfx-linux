@@ -1,19 +1,16 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/chagen200/agent-rtx-linux/main/assets/banner.svg" alt="Agent GPU" width="100%"/>
+  <img src="https://raw.githubusercontent.com/chagen200/agent-gfx-linux/master/assets/banner.svg" alt="Agent GFx" width="100%"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/chagen200/agent-rtx-linux/releases">
-    <img src="https://img.shields.io/github/v/release/chagen200/agent-rtx-linux?include_prereleases&label=latest&style=for-the-badge&logo=github" alt="Latest Release"/>
+  <a href="https://github.com/chagen200/agent-gfx-linux/releases">
+    <img src="https://img.shields.io/github/v/release/chagen200/agent-gfx-linux?include_prereleases&label=latest&style=for-the-badge&logo=github" alt="Latest Release"/>
   </a>
-  <a href="https://github.com/chagen200/agent-rtx-linux/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/chagen200/agent-rtx-linux/ci.yml?style=for-the-badge&logo=githubactions" alt="CI Status"/>
+  <a href="https://github.com/chagen200/agent-gfx-linux/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/chagen200/agent-gfx-linux/ci.yml?style=for-the-badge&logo=githubactions" alt="CI Status"/>
   </a>
-  <a href="https://github.com/chagen200/agent-rtx-linux/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/chagen200/agent-rtx-linux?style=for-the-badge" alt="License"/>
-  </a>
-  <a href="https://discord.gg/your-discord">
-    <img src="https://img.shields.io/discord/123456789?style=for-the-badge&logo=discord&logoColor=white&label=Discord" alt="Discord"/>
+  <a href="https://github.com/chagen200/agent-gfx-linux/blob/master/LICENSE">
+    <img src="https://img.shields.io/github/license/chagen200/agent-gfx-linux?style=for-the-badge" alt="License"/>
   </a>
   <br/>
   <a href="https://python.org">
@@ -33,12 +30,12 @@
   </a>
 </p>
 
-<h1 align="center">Agent GPU</h1>
+<h1 align="center">Agent GFx</h1>
 
 <p align="center"><strong>Local AI GPU Autopilot for Steam Deck, ROG Ally, Legion Go, and Linux handhelds.</strong></p>
 
 <p align="center">
-  <em>Agent GPU watches your GPU (NVIDIA, AMD, Intel) and tunes workloads in real-time to raise FPS, cut power, and reduce micro-stutters — all from a tiny local LLM running on your device.</em>
+  <em>Agent GFx watches your GPU (NVIDIA, AMD, Intel) and tunes workloads in real-time to raise FPS, cut power, and reduce micro-stutters — all from a tiny local LLM running on your device.</em>
 </p>
 
 ---
@@ -52,7 +49,7 @@
 | **Fan Curve Editor** | Drag points in dashboard, presets (Quiet/Balanced/Performance), applies via hwmon |
 | **Prometheus Metrics** | `/metrics` endpoint for Grafana/Prometheus scraping |
 | **Game Profiles** | 10 built-in (CS2, Valorant, Cyberpunk, Elden Ring, RDR2, Warzone, Apex, OW2, Minecraft, Destiny 2) + auto-detect |
-| **Launch Hook** | `agentgpu hook cs2` launches game with profile applied |
+| **Launch Hook** | `agentgfx hook cs2` launches game with profile applied |
 | **VRAM Auto-Tune** | Binary search for max stable memory offset |
 | **Stress Test** | Controlled MangoHud workload with safety limits |
 | **Scheduler** | Time-based policies (Work/Gaming/Night) with override |
@@ -69,22 +66,22 @@ sudo pacman -S python pynvml psutil prometheus-client pillow cairosvg
 sudo pacman -S mangohud rocm-smi intel-gpu-tools  # GPU tools
 sudo pacman -S polkit systemd  # system integration
 
-# Install Agent GPU
-pip install agent-gpu
+# Install Agent GFx
+pip install agent-gfx
 
 # Run Linux setup (polkit, systemd, autostart)
-agentgpu linux-setup
+agentgfx linux-setup
 
 # Start tray app
-agentgpu tray --open
+agentgfx tray --open
 ```
 
 Or run from source:
 ```bash
-git clone https://github.com/chagen200/agent-rtx-linux
-cd agent-rtx-linux
+git clone https://github.com/chagen200/agent-gfx-linux
+cd agent-gfx-linux
 pip install -e ".[gui,gpu]"
-agentgpu tray --open
+agentgfx tray --open
 ```
 
 ---
@@ -92,17 +89,17 @@ agentgpu tray --open
 ## 🎮 Commands
 
 ```bash
-agentgpu doctor          # Show GPU, capabilities, supervisor status
-agentgpu optimize        # One-click auto-tune (5s baseline + 5s agent)
-agentgpu stress --duration 60   # Stability validation
-agentgpu memtune         # VRAM offset auto-tune
-agentgpu profiles --list # Show 10 built-in game profiles
-agentgpu hook cs2        # Launch CS2 with optimal profile
-agentgpu gpus            # Enumerate all GPUs + Optimus detection
-agentgpu schedule add --name "Gaming" --start 18:00 --end 23:00 --mode max_fps
-agentgpu linux-setup     # Install polkit, systemd, autostart
-agentgpu tray --open     # System tray (AppIndicator)
-agentgpu serve           # Web dashboard on :8972
+agentgfx doctor          # Show GPU, capabilities, supervisor status
+agentgfx optimize        # One-click auto-tune (5s baseline + 5s agent)
+agentgfx stress --duration 60   # Stability validation
+agentgfx memtune         # VRAM offset auto-tune
+agentgfx profiles --list # Show 10 built-in game profiles
+agentgfx hook cs2        # Launch CS2 with optimal profile
+agentgfx gpus            # Enumerate all GPUs + Optimus detection
+agentgfx schedule add --name "Gaming" --start 18:00 --end 23:00 --mode max_fps
+agentgfx linux-setup     # Install polkit, systemd, autostart
+agentgfx tray --open     # System tray (AppIndicator)
+agentgfx serve           # Web dashboard on :8972
 ```
 
 ---
@@ -122,7 +119,7 @@ Open `http://localhost:8972` (or `http://<deck-ip>:8972` from another device) fo
 ## 🎮 Steam Deck / Handheld Notes
 
 - **SteamOS (Arch-based)**: Use `pacman` for system deps, `pip install --user` for Python deps
-- **Desktop Mode**: Run `agentgpu tray` from terminal or add to autostart
+- **Desktop Mode**: Run `agentgfx tray` from terminal or add to autostart
 - **GameMode**: Works alongside `gamemoded` for CPU governor
 - **MangoHud**: Required for FPS capture (`sudo pacman -S mangohud`)
 - **TDP Control**: Use `ryzenadj` or `nvidia-smi` power limits via agent
@@ -132,7 +129,7 @@ Open `http://localhost:8972` (or `http://<deck-ip>:8972` from another device) fo
 ## 🏗️ Architecture
 
 ```
-agentgpu/
+agentgfx/
 ├── agent.py           # Main control loop + LLM supervisor
 ├── backend/gpu.py     # NVIDIA/AMD/Intel Linux backends (NVML, amdgpu, i915)
 ├── optimizer.py       # GPU presets + quick A/B benchmark
@@ -164,9 +161,9 @@ Falls back to deterministic rule-based logic if Ollama unavailable.
 
 | Method | Command |
 |--------|---------|
-| **AppImage** (recommended) | <a href="https://github.com/chagen200/agent-rtx-linux/releases/latest/download/AgentRTx-Linux-x86_64.AppImage">Download AppImage</a> → `chmod +x` → run |
+| **AppImage** (recommended) | <a href="https://github.com/chagen200/agent-gfx-linux/releases/latest/download/AgentGFx-Linux-x86_64.AppImage">Download AppImage</a> → `chmod +x` → run |
 | **pip (source)** | `pip install -e ".[gui,gpu]"` |
-| **pip (PyPI)** | `pip install agent-gpu` *(coming soon)* |
+| **pip (PyPI)** | `pip install agent-gfx` *(coming soon)* |
 
 ---
 
@@ -195,5 +192,5 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  <sub>Agent GPU v0.1.3 • <a href="https://github.com/chagen200/agent-rtx-linux">github.com/chagen200/agent-rtx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-rtx">agent-rtx</a></sub>
+  <sub>Agent GFx v0.2.0 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
 </p>
