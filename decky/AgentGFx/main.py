@@ -32,6 +32,11 @@ DEVICE_NAMES = {
     "1002:15d8": "Radeon Vega",
 }
 MODE_FRAC = {"efficiency": 0.34, "balanced": 0.52, "performance": 0.90}
+
+# Never offer a "TDP" below this. Some amdgpu boards report power1_cap_min = 0,
+# which would let the UI hand a user a 0 W setting (screen pins off / hangs).
+# Steam Deck's own minimum is 3 W.
+MIN_CAP_W = 3.0
 MODE_DESC = {
     "efficiency": "Longest battery, coolest, quietest",
     "balanced": "Good FPS with sane power (recommended)",
@@ -84,8 +89,14 @@ def _tdp_range():
     if not hw:
         return (None, None, None)
     f = lambda v: round(v / 1e6, 1) if v is not None else None
-    return (f(_ri(hw + "/power1_cap_min")), f(_ri(hw + "/power1_cap_max")),
-            f(_ri(hw + "/power1_cap")))
+    lo = f(_ri(hw + "/power1_cap_min"))
+    hi = f(_ri(hw + "/power1_cap_max"))
+    cur = f(_ri(hw + "/power1_cap"))
+    if lo is None or lo < MIN_CAP_W:
+        lo = MIN_CAP_W
+    if hi is not None and hi < lo:
+        hi = lo
+    return (lo, hi, cur)
 
 
 def _set_tdp_w(watts):
@@ -94,6 +105,7 @@ def _set_tdp_w(watts):
         return False
     lo = _ri(hw + "/power1_cap_min") or 0
     hi = _ri(hw + "/power1_cap_max") or 0
+    lo = max(lo, int(MIN_CAP_W * 1_000_000))
     uw = int(float(watts) * 1_000_000)
     if hi and uw > hi:
         uw = hi
