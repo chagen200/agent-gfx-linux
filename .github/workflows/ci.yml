@@ -94,6 +94,7 @@ jobs:
       - name: Build with PyInstaller
         run: |
           pyinstaller --noconfirm --onefile --windowed \
+            --name agentgfx \
             --add-data "agentgfx/static:agentgfx/static" \
             --add-data "agentgfx/Modelfile:agentgfx" \
             --hidden-import=agentgfx.backend.gpu \
@@ -110,21 +111,32 @@ jobs:
             --hidden-import=cairosvg \
             agentgfx/__main__.py
 
-      # linuxdeploy validates that the icon file's name matches the desktop
-      # entry's Icon= key (agentgfx). Copy to a name-matched asset first so the
-      # AppImage branding resolves; canonical asset stays at assets/icon.png.
-      - name: Prepare AppImage icon
-        run: cp assets/icon.png assets/agentgfx.png
+      # appimagetool needs a name-matched icon at the AppDir root (Icon=agentgfx)
+      # plus an AppRun launcher. Assemble the AppDir from the PyInstaller onefile
+      # binary. Replaces the unavailable linuxdeploy/Action.
+      - name: Assemble AppDir
+        run: |
+          set -e
+          cp assets/icon.png assets/agentgfx.png
+          rm -rf AppDir
+          mkdir -p AppDir/usr/bin
+          cp dist/agentgfx AppDir/usr/bin/agentgfx
+          cp assets/agentgfx.png AppDir/agentgfx.png
+          cp agentgfx.desktop AppDir/agentgfx.desktop
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/agentgfx" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+          ls -la AppDir
 
       - name: Create AppImage
-        uses: linuxdeploy/Action@main
         continue-on-error: true
-        with:
-          appdir: ./AppDir
-          executable: dist/agentgfx
-          desktop-file: agentgfx.desktop
-          icon-file: assets/agentgfx.png
-          output: AppImage
+        run: |
+          set -e
+          curl -sSL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run \
+            AppDir AgentGFx-Linux-x86_64.AppImage
+          ls -la *.AppImage
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
