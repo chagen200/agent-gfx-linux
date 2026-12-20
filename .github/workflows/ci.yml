@@ -166,7 +166,7 @@ jobs:
         continue-on-error: true
         with:
           name: AgentGFx-Linux
-          path: dist/
+          path: .
 
       - name: Resolve plugin version
         id: ver
@@ -176,6 +176,13 @@ jobs:
 
       - name: Build Decky zip + store manifest
         run: python3 tools/build_decky_zip.py
+
+      - name: Stage release assets
+        run: |
+          mkdir -p release
+          cp dist/agentgfx release/AgentGFx-Linux-x86_64 || true
+          cp ./*.AppImage release/ || true
+          ls -la release
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -199,8 +206,7 @@ jobs:
             ## Changes
             ${{ github.event.head_commit.message }}
           files: |
-            dist/agentgfx
-            *.AppImage
+            release/*
             decky/AgentGFx-decky.zip
           draft: false
           prerelease: false
