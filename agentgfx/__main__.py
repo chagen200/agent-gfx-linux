@@ -43,7 +43,7 @@ def _relaunch_with_pkexec(argv: list[str]) -> int:
 
 def _log_crash(exc: BaseException) -> Path | None:
     try:
-        base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "agentrtx" / "logs"
+        base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "agentgfx" / "logs"
         base.mkdir(parents=True, exist_ok=True)
         p = base / "app.log"
         with p.open("a", encoding="utf-8") as fh:

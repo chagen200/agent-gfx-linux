@@ -1,19 +1,20 @@
 """Linux GPU backends — NVML (NVIDIA), AMD (amdgpu/rocm), Intel (i915/sysfs).
 
-Unified interface matching the Windows agentrtx.gpu.GpuBackend API.
+Unified interface matching the Windows agentgfx.gpu.GpuBackend API.
 """
 from __future__ import annotations
 
 import logging
 import os
 import re
+import shutil
 import subprocess
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-log = logging.getLogger("agentrtx.linux.gpu")
+log = logging.getLogger("agentgfx.linux.gpu")
 
 
 # ---------------------------------------------------------------------------
@@ -45,6 +46,8 @@ class Telemetry:
     vram_total_mb: Optional[float] = None
     pstate: Optional[str] = None
     throttle_reasons: list[str] = None
+    power_default_w: Optional[float] = None
+    is_apu: bool = False
 
 
 @dataclass
@@ -108,6 +111,10 @@ class LinuxGpuBackend:
     @property
     def last_error(self) -> Optional[str]:
         return self._last_error
+
+    @property
+    def vendor(self) -> str:
+        return self.kind
 
     def telemetry(self) -> Telemetry:
         raise NotImplementedError
@@ -456,9 +463,17 @@ class AmdLinuxBackend(LinuxGpuBackend):
         return None
 
     def _find_hwmon(self, card_path: Path) -> Optional[Path]:
+        # Standard Linux layout is device/hwmon/hwmonN/ — the device dir holds
+        # a 'hwmon' CONTAINER, and the real sensor device is one level deeper.
+        # Glob the container level too, since that dir itself matches "hwmon*"
+        # and would otherwise shadow the actual hwmonN device (all reads -> None).
         device_path = card_path / "device"
-        for hwmon in device_path.glob("hwmon*"):
-            return hwmon
+        for base in sorted(device_path.glob("hwmon/hwmon*")):
+            if base.is_dir():
+                return base
+        for base in sorted(device_path.glob("hwmon*")):
+            if base.is_dir() and base.name != "hwmon" and (base / "name").exists():
+                return base
         return None
 
     def _read_static(self) -> StaticInfo:
@@ -483,18 +498,36 @@ class AmdLinuxBackend(LinuxGpuBackend):
         # Read from sysfs
         try:
             if self._card_path:
-                # VRAM
-                vram_file = self._card_path / "device" / "mem_info_vram_total"
-                if vram_file.exists():
-                    vram_mb = int(vram_file.read_text().strip()) // (1024 * 1024)
-                # Power limits
+                dev = self._card_path / "device"
+                # VRAM: discrete cards expose a real dedicated pool. APUs
+                # (Steam Deck / Van Gogh) carve out only a tiny slice as
+                # 'vram' and serve the rest from GTT (shared system RAM), so
+                # a Deck would otherwise read as ~1 GB. Sum both.
+                vram_bytes = gtt_bytes = 0
+                vf = dev / "mem_info_vram_total"
+                if vf.exists():
+                    vram_bytes = int(vf.read_text().strip())
+                gf = dev / "mem_info_gtt_total"
+                if gf.exists():
+                    gtt_bytes = int(gf.read_text().strip())
+                total_bytes = vram_bytes + gtt_bytes if gtt_bytes > vram_bytes else vram_bytes
+                if total_bytes:
+                    vram_mb = total_bytes // (1024 * 1024)
+                # Power limits (hwmon reports microwatts)
                 if self._hwmon_path:
-                    for f in self._hwmon_path.iterdir():
-                        if "power1_cap" in f.name:
+                    hw = self._hwmon_path
+
+                    def _uw(name: str):
+                        f = hw / name
+                        if f.exists():
                             try:
-                                pmax = int(f.read_text().strip()) / 1_000_000.0
+                                return int(f.read_text().strip()) / 1_000_000.0
                             except Exception:
-                                pass
+                                return None
+                        return None
+                    pdef = _uw("power1_cap")
+                    pmax = _uw("power1_cap_max")
+                    pmin = _uw("power1_cap_min")
         except Exception:
             pass
 
@@ -509,12 +542,18 @@ class AmdLinuxBackend(LinuxGpuBackend):
 
     def _probe_capabilities(self) -> dict[str, bool]:
         caps = {"telemetry": True, "power_limit": False, "fan_control": False, "clock_lock": False}
-        # Power limit via rocm-smi or amdgpu
+        # Power limit: rocm-smi, OR a WRITABLE hwmon power1_cap (amdgpu /
+        # Steam Deck TDP control — present even where rocm-smi is not installed).
         try:
-            subprocess.run(["rocm-smi", "--help"], capture_output=True, timeout=2)
-            caps["power_limit"] = True
+            r = subprocess.run(["rocm-smi", "--help"], capture_output=True, timeout=2)
+            if r.returncode == 0:
+                caps["power_limit"] = True
         except Exception:
             pass
+        if not caps["power_limit"] and self._hwmon_path:
+            cap = self._hwmon_path / "power1_cap"
+            if cap.exists() and os.access(cap, os.W_OK):
+                caps["power_limit"] = True
         # Fan control via hwmon
         if self._hwmon_path and list(self._hwmon_path.glob("pwm*")):
             caps["fan_control"] = True
@@ -555,13 +594,18 @@ class AmdLinuxBackend(LinuxGpuBackend):
                 break
             except Exception:
                 pass
-        # Power
-        for f in hwmon.glob("power*_average") or hwmon.glob("power*_input"):
-            try:
-                t.power_w = int(f.read_text().strip()) / 1_000_000.0
+        # Power (prefer instantaneous average, fall back to raw input)
+        for pat in ("power*_average", "power*_input"):
+            hit = False
+            for f in sorted(hwmon.glob(pat)):
+                try:
+                    t.power_w = int(f.read_text().strip()) / 1_000_000.0
+                    hit = True
+                    break
+                except Exception:
+                    pass
+            if hit:
                 break
-            except Exception:
-                pass
         # Clocks (need debugfs or rocm-smi)
         try:
             out = subprocess.run(["rocm-smi", "--showclk", "--json"], capture_output=True, text=True, timeout=3)
@@ -575,12 +619,36 @@ class AmdLinuxBackend(LinuxGpuBackend):
         except Exception:
             pass
 
-        # VRAM usage
+        # GPU utilisation (amdgpu sysfs; rocm-smi is not always present)
         try:
             if self._card_path:
-                vram_used = self._card_path / "device" / "mem_info_vram_used"
-                if vram_used.exists():
-                    t.vram_used_mb = int(vram_used.read_text().strip()) // (1024 * 1024)
+                busy = self._card_path / "device" / "gpu_busy_percent"
+                if busy.exists():
+                    t.gpu_util_pct = float(busy.read_text().strip())
+        except Exception:
+            pass
+
+        # VRAM usage — vram + gtt (APUs share system RAM via GTT)
+        try:
+            if self._card_path:
+                dev = self._card_path / "device"
+                vt = gt = 0
+                vtf = dev / "mem_info_vram_total"
+                if vtf.exists():
+                    vt = int(vtf.read_text().strip())
+                gtf = dev / "mem_info_gtt_total"
+                if gtf.exists():
+                    gt = int(gtf.read_text().strip())
+                t.is_apu = gt > vt > 0
+                used = 0
+                vf = dev / "mem_info_vram_used"
+                if vf.exists():
+                    used += int(vf.read_text().strip())
+                uf = dev / "mem_info_gtt_used"
+                if uf.exists():
+                    used += int(uf.read_text().strip())
+                if used:
+                    t.vram_used_mb = used // (1024 * 1024)
         except Exception:
             pass
 
@@ -589,20 +657,30 @@ class AmdLinuxBackend(LinuxGpuBackend):
     def set_power_limit(self, watts: float) -> dict:
         if not self._ok:
             return {"ok": False, "error": "AMD backend not initialized"}
-        try:
-            # Try rocm-smi
-            result = subprocess.run(["rocm-smi", "--setpowerlimit", str(int(watts))],
-                                  capture_output=True, text=True, timeout=5)
-            if result.returncode == 0:
-                return {"ok": True, "power_limit_w": watts}
-            # Fallback: write to sysfs
-            if self._hwmon_path:
-                for f in self._hwmon_path.glob("power*_cap"):
-                    f.write_text(str(int(watts * 1_000_000)))
-                    return {"ok": True, "power_limit_w": watts}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc), "power_limit_w": watts}
-        return {"ok": False, "error": "no power control method found", "power_limit_w": watts}
+        watts = float(watts)
+        # Prefer direct sysfs (amdgpu / Steam Deck TDP). rocm-smi is optional
+        # and usually absent on handhelds — never let its absence mask sysfs.
+        sysfs_err = "no hwmon path"
+        if self._hwmon_path:
+            cap = self._hwmon_path / "power1_cap"
+            if cap.exists():
+                try:
+                    cap.write_text(str(int(watts * 1_000_000)))
+                    return {"ok": True, "power_limit_w": watts, "method": "sysfs"}
+                except Exception as exc:
+                    sysfs_err = str(exc)
+            else:
+                sysfs_err = "no power1_cap"
+        # Fallback: rocm-smi
+        if shutil.which("rocm-smi"):
+            try:
+                r = subprocess.run(["rocm-smi", "--setpowerlimit", str(int(watts))],
+                                   capture_output=True, text=True, timeout=5)
+                if r.returncode == 0:
+                    return {"ok": True, "power_limit_w": watts, "method": "rocm-smi"}
+            except Exception:
+                pass
+        return {"ok": False, "error": sysfs_err, "power_limit_w": watts}
 
     def set_fan_speed(self, pct: float) -> dict:
         if not self._hwmon_path:

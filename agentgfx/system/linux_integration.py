@@ -15,17 +15,17 @@ from .config import APP_NAME, APP_VERSION
 # ---------------------------------------------------------------------------
 def user_config_dir() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "agentrtx"
+    return Path(base) / "agentgfx"
 
 
 def user_data_dir() -> Path:
     base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / "agentrtx"
+    return Path(base) / "agentgfx"
 
 
 def user_cache_dir() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-    return Path(base) / "agentrtx"
+    return Path(base) / "agentgfx"
 
 
 def systemd_user_dir() -> Path:
@@ -42,8 +42,8 @@ POLKIT_POLICY = f"""<?xml version="1.0" encoding="UTF-8"?>
 <policyconfig>
   <vendor>{APP_NAME}</vendor>
   <vendor_url>https://github.com/chagen200/agent-gfx</vendor_url>
-  <icon_name>agentrtx</icon_name>
-  <action id="org.agentrtx.manage-gpu">
+  <icon_name>agentgfx</icon_name>
+  <action id="org.agentgfx.manage-gpu">
     <description>Manage GPU power, clocks, and fan settings</description>
     <message>Authentication is required to modify GPU settings</message>
     <defaults>
@@ -58,7 +58,7 @@ POLKIT_POLICY = f"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 POLKIT_RULE = """polkit.addRule(function(action, subject) {
-    if (action.id == "org.agentrtx.manage-gpu" && subject.isInGroup("video")) {
+    if (action.id == "org.agentgfx.manage-gpu" && subject.isInGroup("video")) {
         return polkit.Result.YES;
     }
 });
@@ -69,7 +69,7 @@ def install_polkit() -> dict:
     results = {"policy": False, "rule": False}
 
     # Policy file
-    policy_path = Path("/usr/share/polkit-1/actions/org.agentrtx.policy")
+    policy_path = Path("/usr/share/polkit-1/actions/org.agentgfx.policy")
     try:
         policy_path.write_text(POLKIT_POLICY)
         results["policy"] = True
@@ -77,13 +77,13 @@ def install_polkit() -> dict:
         # Try user polkit dir
         user_polkit = Path.home() / ".local" / "share" / "polkit-1" / "actions"
         user_polkit.mkdir(parents=True, exist_ok=True)
-        (user_polkit / "org.agentrtx.policy").write_text(POLKIT_POLICY)
+        (user_polkit / "org.agentgfx.policy").write_text(POLKIT_POLICY)
         results["policy"] = True
     except Exception as exc:
         results["policy_error"] = str(exc)
 
     # Rules file (for newer polkit)
-    rule_path = Path("/etc/polkit-1/rules.d/50-agentrtx.rules")
+    rule_path = Path("/etc/polkit-1/rules.d/50-agentgfx.rules")
     try:
         rule_path.write_text(POLKIT_RULE)
         results["rule"] = True
@@ -132,14 +132,14 @@ def install_systemd_user() -> dict:
     """Install systemd user service for auto-start."""
     svc_dir = systemd_user_dir()
     svc_dir.mkdir(parents=True, exist_ok=True)
-    svc_file = svc_dir / "agentrtx.service"
+    svc_file = svc_dir / "agentgfx.service"
 
     try:
         svc_file.write_text(SYSTEMD_SERVICE)
         # Enable and start
         subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
-        subprocess.run(["systemctl", "--user", "enable", "agentrtx"], capture_output=True)
-        subprocess.run(["systemctl", "--user", "start", "agentrtx"], capture_output=True)
+        subprocess.run(["systemctl", "--user", "enable", "agentgfx"], capture_output=True)
+        subprocess.run(["systemctl", "--user", "start", "agentgfx"], capture_output=True)
         return {"ok": True, "service": str(svc_file)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
@@ -147,9 +147,9 @@ def install_systemd_user() -> dict:
 
 def uninstall_systemd_user() -> dict:
     try:
-        subprocess.run(["systemctl", "--user", "stop", "agentrtx"], capture_output=True)
-        subprocess.run(["systemctl", "--user", "disable", "agentrtx"], capture_output=True)
-        svc_file = systemd_user_dir() / "agentrtx.service"
+        subprocess.run(["systemctl", "--user", "stop", "agentgfx"], capture_output=True)
+        subprocess.run(["systemctl", "--user", "disable", "agentgfx"], capture_output=True)
+        svc_file = systemd_user_dir() / "agentgfx.service"
         if svc_file.exists():
             svc_file.unlink()
         subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
@@ -166,7 +166,7 @@ Type=Application
 Name={APP_NAME}
 Comment=Local AI GPU Autopilot
 Exec={sys.executable} -m agentgfx tray
-Icon=agentrtx
+Icon=agentgfx
 Terminal=false
 Categories=System;Utility;
 StartupNotify=false
@@ -177,7 +177,7 @@ def install_autostart() -> dict:
     """Install .desktop autostart file."""
     autostart_dir = user_config_dir() / "autostart"
     autostart_dir.mkdir(parents=True, exist_ok=True)
-    desktop_file = autostart_dir / "agentrtx.desktop"
+    desktop_file = autostart_dir / "agentgfx.desktop"
 
     try:
         desktop_file.write_text(DESKTOP_ENTRY)
@@ -195,7 +195,7 @@ SUDOERS_DROPIN = """# Agent GFx - GPU management without password for users in v
 
 def install_sudoers() -> dict:
     """Install sudoers drop-in for passwordless GPU tools."""
-    path = Path("/etc/sudoers.d/agentrtx")
+    path = Path("/etc/sudoers.d/agentgfx")
     try:
         path.write_text(SUDOERS_DROPIN)
         # Validate
@@ -255,7 +255,7 @@ def cmd_linux_setup(args) -> int:
             print(f"  ✗ Sudoers: {res.get('error', 'failed')}")
 
     print()
-    print("Setup complete! Log out/in or run: systemctl --user start agentrtx")
+    print("Setup complete! Log out/in or run: systemctl --user start agentgfx")
     return 0
 
 

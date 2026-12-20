@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Optional
 
-log = logging.getLogger("agentrtx.linux.policy")
+log = logging.getLogger("agentgfx.linux.policy")
 
 
 @dataclass

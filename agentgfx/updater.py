@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Optional
 
-log = logging.getLogger("agentrtx.linux.updater")
+log = logging.getLogger("agentgfx.linux.updater")
 
 # Default: GitHub Releases
 DEFAULT_UPDATE_URL = "gh:chagen200/agent-gfx-linux"

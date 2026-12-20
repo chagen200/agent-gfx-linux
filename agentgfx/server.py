@@ -17,7 +17,7 @@ from .agent import Sentinel
 from .optimizer import AutoOptimizer, QuickBenchResult
 from .settings import settings
 
-log = logging.getLogger("agentrtx.linux.server")
+log = logging.getLogger("agentgfx.linux.server")
 STATIC = config.STATIC_DIR
 
 _sentinel: Optional[Sentinel] = None
@@ -107,14 +107,14 @@ def create_app(sentinel: Optional[Sentinel] = None) -> FastAPI:
         from prometheus_client import Gauge, CollectorRegistry, generate_latest
         registry = CollectorRegistry()
         m = {
-            "gpu_temp_c": Gauge("agentrtx_gpu_temp_c", "GPU temperature Celsius", registry=registry),
-            "gpu_power_w": Gauge("agentrtx_gpu_power_w", "GPU power draw Watts", registry=registry),
-            "gpu_fan_pct": Gauge("agentrtx_gpu_fan_pct", "GPU fan speed percent", registry=registry),
-            "gpu_util_pct": Gauge("agentrtx_gpu_util_pct", "GPU utilization percent", registry=registry),
-            "gpu_vram_used_mb": Gauge("agentrtx_gpu_vram_used_mb", "VRAM used MB", registry=registry),
-            "gpu_vram_total_mb": Gauge("agentrtx_gpu_vram_total_mb", "VRAM total MB", registry=registry),
-            "agent_enabled": Gauge("agentrtx_agent_enabled", "Agent enabled (1/0)", registry=registry),
-            "agent_mode": Gauge("agentrtx_agent_mode", "Agent mode (0=max_fps,1=balanced,2=cool,3=quiet)", registry=registry),
+            "gpu_temp_c": Gauge("agentgfx_gpu_temp_c", "GPU temperature Celsius", registry=registry),
+            "gpu_power_w": Gauge("agentgfx_gpu_power_w", "GPU power draw Watts", registry=registry),
+            "gpu_fan_pct": Gauge("agentgfx_gpu_fan_pct", "GPU fan speed percent", registry=registry),
+            "gpu_util_pct": Gauge("agentgfx_gpu_util_pct", "GPU utilization percent", registry=registry),
+            "gpu_vram_used_mb": Gauge("agentgfx_gpu_vram_used_mb", "VRAM used MB", registry=registry),
+            "gpu_vram_total_mb": Gauge("agentgfx_gpu_vram_total_mb", "VRAM total MB", registry=registry),
+            "agent_enabled": Gauge("agentgfx_agent_enabled", "Agent enabled (1/0)", registry=registry),
+            "agent_mode": Gauge("agentgfx_agent_mode", "Agent mode (0=max_fps,1=balanced,2=cool,3=quiet)", registry=registry),
         }
         s = get_sentinel()
         t = s.telemetry[-1] if s.telemetry else {}

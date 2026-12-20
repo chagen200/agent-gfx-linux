@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 APP_NAME = "Agent GFx"
-APP_VERSION = "0.1.3-linux"
+APP_VERSION = "0.2.1"
 APP_TAGLINE = "A tiny local AI agent that tunes your GPU live."
 
 # Default self-update source
@@ -75,15 +75,15 @@ from pathlib import Path
 
 def _config_root() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "agentrtx"
+    return Path(base) / "agentgfx"
 
 def _data_root() -> Path:
     base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / "agentrtx"
+    return Path(base) / "agentgfx"
 
 def _cache_root() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-    return Path(base) / "agentrtx"
+    return Path(base) / "agentgfx"
 
 CONFIG_DIR = _config_root()
 DATA_DIR = _data_root()

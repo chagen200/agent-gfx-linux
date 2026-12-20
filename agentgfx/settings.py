@@ -24,7 +24,7 @@ DEFAULTS = {
 
 def _settings_path() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "agentrtx" / "settings.json"
+    return Path(base) / "agentgfx" / "settings.json"
 
 
 class Settings:

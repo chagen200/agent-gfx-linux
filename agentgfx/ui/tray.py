@@ -12,7 +12,7 @@ from ..config import APP_NAME, APP_VERSION, ICON_DEFAULT
 from .icons import make_icon, NAMES
 from ..settings import settings
 
-log = logging.getLogger("agentrtx.linux.tray")
+log = logging.getLogger("agentgfx.linux.tray")
 
 
 class LinuxTrayApp:
@@ -294,7 +294,7 @@ class LinuxTrayApp:
             gi.require_version("AppIndicator3", "0.1")
             from gi.repository import AppIndicator3 as AppIndicator
             self._indicator = AppIndicator.Indicator.new(
-                "agentrtx", "", AppIndicator.IndicatorCategory.SYSTEM_SERVICES
+                "agentgfx", "", AppIndicator.IndicatorCategory.SYSTEM_SERVICES
             )
             self._indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
             self._indicator.set_menu(self._build_menu())

@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-log = logging.getLogger("agentrtx.linux.presentmon")
+log = logging.getLogger("agentgfx.linux.presentmon")
 
 
 def available() -> bool:

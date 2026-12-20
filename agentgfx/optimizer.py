@@ -11,7 +11,7 @@ from typing import Optional
 from . import config
 from .agent import Sentinel
 
-log = logging.getLogger("agentrtx.linux.optimizer")
+log = logging.getLogger("agentgfx.linux.optimizer")
 
 
 # ---------------------------------------------------------------------------

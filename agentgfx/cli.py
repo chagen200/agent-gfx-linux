@@ -23,9 +23,15 @@ def cmd_doctor(args) -> int:
     print(f"fans: {g.static.get('fan_count')}")
     print("capabilities:", json.dumps(g.capabilities))
     t = g.telemetry()
-    print(f"telemetry: temp={t.temp_c}C power={t.power_w}W fan={t.fan_pct}% "
-          f"util={t.gpu_util_pct}% vram={t.vram_used_mb:.0f}/{t.vram_total_mb:.0f}MB "
-          f"sm={t.sm_clock_mhz}MHz pstate={t.pstate} throttle={t.throttle_reasons}")
+
+    def _n(v, fmt="{:.0f}"):
+        return fmt.format(v) if v is not None else "n/a"
+
+    print(f"telemetry: temp={_n(t.temp_c)}C power={_n(t.power_w, '{:.2f}')}W fan={_n(t.fan_pct)}% "
+          f"util={_n(t.gpu_util_pct)}% vram={_n(t.vram_used_mb)}/{_n(t.vram_total_mb)}MB "
+          f"sm={_n(t.sm_clock_mhz)}MHz pstate={t.pstate} throttle={t.throttle_reasons}")
+    if getattr(t, "is_apu", False):
+        print("  (APU: unified memory — VRAM total is shared system RAM)")
     print("control surface:")
     for c in g.control_surface():
         flag = "  " if c["available"] else "x "

@@ -1,6 +1,7 @@
 """CS2 / Steam integration for Linux."""
 from __future__ import annotations
 
+import glob
 import logging
 import os
 import subprocess
@@ -8,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-log = logging.getLogger("agentrtx.linux.cs2")
+log = logging.getLogger("agentgfx.linux.cs2")
 
 # Default Steam paths on Linux
 DEFAULT_STEAM_PATHS = [
@@ -22,15 +23,42 @@ CS2_APPID = "730"
 CS2_EXE_NAME = "cs2"
 
 
+def _steam_roots() -> list[Path]:
+    """Candidate Steam roots across the invoking user + all /home/* users.
+
+    When run as root (pkexec/ssh) Path.home() is /root, so the real user's
+    library would never be found — enumerate every home instead.
+    """
+    homes: list[Path] = []
+    for env in ("HOME",):
+        h = os.environ.get(env)
+        if h:
+            homes.append(Path(h))
+    for u in (os.environ.get("SUDO_USER"), os.environ.get("USER")):
+        if u and u != "root":
+            homes.append(Path("/home") / u)
+    for h in glob.glob("/home/*"):
+        homes.append(Path(h))
+    roots: list[Path] = []
+    for h in homes:
+        roots.append(h / ".steam" / "steam")
+        roots.append(h / ".local" / "share" / "Steam")
+    seen, uniq = set(), []
+    for r in roots:
+        if str(r) not in seen:
+            seen.add(str(r))
+            uniq.append(r)
+    return uniq
+
+
 def find_steam() -> Optional[Path]:
-    for p in DEFAULT_STEAM_PATHS:
-        if p.exists():
+    for p in _steam_roots():
+        if (p / "steamapps").exists():
             return p
     # Try steam command
     try:
         result = subprocess.run(["steam", "--version"], capture_output=True, text=True)
         if result.returncode == 0:
-            # Steam is in PATH, guess default
             return Path.home() / ".steam" / "steam"
     except Exception:
         pass
@@ -78,7 +106,7 @@ def launch(profile: str = "balanced", map_name: Optional[str] = None,
     cfg_dir = info["cfg_dir"]
 
     # Write launch config
-    launch_cfg = Path(cfg_dir) / "agentrtx_launch.cfg"
+    launch_cfg = Path(cfg_dir) / "agentgfx_launch.cfg"
     launch_opts = [
         f"-w {width}",
         f"-h {height}",
@@ -146,7 +174,7 @@ def write_live(profile: str, target_fps: int = 0) -> dict:
         return {"ok": False, "error": "CS2 not found"}
 
     cfg_dir = info["cfg_dir"]
-    live_cfg = Path(cfg_dir) / "agentrtx_live.cfg"
+    live_cfg = Path(cfg_dir) / "agentgfx_live.cfg"
 
     opts = []
     if profile in PROFILES:

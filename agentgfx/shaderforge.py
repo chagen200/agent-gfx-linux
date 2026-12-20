@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-log = logging.getLogger("agentrtx.linux.shaderforge")
+log = logging.getLogger("agentgfx.linux.shaderforge")
 
 _shader_proc: Optional[subprocess.Popen] = None
 _shader_lock = threading.Lock()

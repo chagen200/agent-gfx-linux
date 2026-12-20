@@ -105,7 +105,7 @@ Include:
 - GPU (dGPU/iGPU model)
 - Steps to reproduce
 - `agentgfx doctor` output
-- Logs (`~/.cache/agentrtx/logs/app.log`)
+- Logs (`~/.cache/agentgfx/logs/app.log`)
 
 ## 💡 Feature Requests
 

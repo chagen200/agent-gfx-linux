@@ -14,7 +14,7 @@ from .backend.gpu import LinuxGpuBackend, select_linux_backend
 from .policy import OllamaSupervisor, Decision
 from .settings import settings
 
-log = logging.getLogger("agentrtx.linux.agent")
+log = logging.getLogger("agentgfx.linux.agent")
 
 
 @dataclass
