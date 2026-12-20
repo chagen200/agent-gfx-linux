@@ -46,6 +46,13 @@ MODE_DESC = {
 }
 _HAS_ADAPTER = {"1091500"}  # games with a frame-cap adapter
 
+# Processes under steamapps/common that are NOT the game: the Proton wrapper
+# and the Steam Linux Runtime start before the game, so a naive "first match"
+# scan mis-detects them (and then FPS-cap unlock fails on "Proton 11.0").
+_TOOL_PREFIXES = (
+    "Proton", "SteamLinuxRuntime", "Steamworks", "Steam Controller", "SteamVR",
+)
+
 
 # --- sysfs ---------------------------------------------------------------- #
 def _hwmon():
@@ -178,22 +185,66 @@ def _manifests():
     return out
 
 
+def _env_gameid(pid):
+    """SteamGameId from a process env — authoritative, works even though every
+    wine process's exe is the Proton preloader, not the game."""
+    try:
+        env = open("/proc/%s/environ" % pid, "rb").read().decode("utf-8", "replace")
+    except Exception:
+        return None
+    for kv in env.split("\0"):
+        if kv.startswith("SteamGameId="):
+            v = kv.split("=", 1)[1].strip()
+            if v.isdigit():
+                return v
+    return None
+
+
+def _proc_blob(pid):
+    parts = []
+    for link in ("exe", "cwd"):
+        try:
+            parts.append(os.readlink("/proc/%s/%s" % (pid, link)))
+        except Exception:
+            pass
+    try:
+        parts.append(open("/proc/%s/cmdline" % pid, "rb").read().replace(b"\0", b" ").decode("utf-8", "replace"))
+    except Exception:
+        pass
+    return " ".join(parts).replace("\\", "/")
+
+
 def _running_game():
     manifests = _manifests()
+    cands = {}
     for pid in os.listdir("/proc"):
         if not pid.isdigit():
             continue
-        try:
-            exe = os.readlink("/proc/" + pid + "/exe")
-        except Exception:
+        # 1) authoritative: the app id Steam stamped into the process env
+        gid = _env_gameid(pid)
+        if gid:
+            m = manifests.get(gid)
+            if m and not m["installdir"].startswith(_TOOL_PREFIXES):
+                cands[gid] = m
             continue
-        if "steamapps/common/" not in exe:
+        # 2) fallback for non-Steam launches: game dir in cmdline/cwd (exe is
+        #    always the Proton preloader, so it is useless here)
+        blob = _proc_blob(pid)
+        if "steamapps/common/" not in blob:
             continue
-        inst = exe.split("steamapps/common/", 1)[1].split("/", 1)[0]
+        inst = blob.split("steamapps/common/", 1)[1].split("/", 1)[0]
+        if inst.startswith(_TOOL_PREFIXES):
+            continue
         for m in manifests.values():
             if m["installdir"] and m["installdir"] == inst:
-                return m
-    return None
+                cands[m["appid"]] = m
+    if not cands:
+        return None
+    # Prefer the app we have a frame-cap adapter for; tooling is filtered above.
+    for a in _HAS_ADAPTER:
+        if a in cands:
+            return cands[a]
+    return next(iter(cands.values()))
 
 
 # --- per-game profiles ---------------------------------------------------- #
@@ -238,12 +289,17 @@ def _unlock_fps_cap(appid):
             return False
         try:
             cfg = json.load(open(f, encoding="utf-8-sig"))
+            found = False
             for grp in cfg.get("data", []):
                 for opt in grp.get("options", []):
                     if opt.get("name") == "MaximumFPS_OnOff":
+                        found = True
                         opt["value"] = False
                     elif opt.get("name") == "MaximumFPS_Value":
+                        found = True
                         opt["value"] = 240
+            if not found:
+                return False  # schema didn't match - do NOT claim success
             with open(f, "w", encoding="utf-8") as fh:
                 json.dump(cfg, fh, indent=4)
             _chown_deck(f)  # game runs as deck - keep it writable

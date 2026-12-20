@@ -1,6 +1,6 @@
 {
   "name": "agentgfx-decky",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Agent GFx Decky plugin — GPU telemetry, TDP control and FPS benchmark in the Gaming Mode Quick Access Menu.",
   "type": "module",
   "license": "MIT"
