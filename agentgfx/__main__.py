@@ -112,7 +112,7 @@ def main() -> int:
     except BaseException as exc:
         path = _log_crash(exc)
         if path:
-            print(f"{path.name}", file=sys.stderr)
+            print(f"agentgfx: unexpected error; traceback written to {path}", file=sys.stderr)
         else:
             traceback.print_exc()
         return 1

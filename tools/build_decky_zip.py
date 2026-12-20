@@ -76,6 +76,10 @@ def build_zip() -> str:
                 sys.exit(f"missing required plugin file: {arcname}")
             info = zipfile.ZipInfo(arcname, date_time=FIXED_DATE)
             info.compress_type = zipfile.ZIP_STORED
+            # Force UNIX host id in the ZIP central directory: zipfile derives
+            # create_system from the running OS (Windows=0/FAT, Linux=3/UNIX),
+            # which made the same sources hash differently per platform.
+            info.create_system = 3
             info.external_attr = 0o644 << 16
             with open(src, "rb") as fh:
                 # Normalise CRLF -> LF so archive bytes never depend on the

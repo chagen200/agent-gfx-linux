@@ -196,6 +196,9 @@ class LinuxGpuBackend:
 # ---------------------------------------------------------------------------
 # NVIDIA (NVML) - works on Linux with nvidia driver
 # ---------------------------------------------------------------------------
+_NVML_WARNED: set = set()
+
+
 class NvidiaLinuxBackend(LinuxGpuBackend):
     kind = "nvidia"
 
@@ -220,7 +223,12 @@ class NvidiaLinuxBackend(LinuxGpuBackend):
             self._probe_capabilities()
         except Exception as exc:
             self._last_error = str(exc)
-            log.error("NVIDIA Linux backend init failed: %s", exc)
+            # NVML raises transient/benign errors on some driver builds and
+            # under WSL; enumerating GPUs must not spam one error per backend.
+            key = (self.index, str(exc))
+            if key not in _NVML_WARNED:
+                _NVML_WARNED.add(key)
+                log.warning("NVIDIA Linux backend %d: NVML init degraded (%s)", self.index, exc)
 
     def _read_static(self) -> StaticInfo:
         import pynvml
@@ -304,7 +312,7 @@ class NvidiaLinuxBackend(LinuxGpuBackend):
                 t.vram_used_mb = mem.used / (1024 * 1024)
                 t.vram_total_mb = mem.total / (1024 * 1024)
             t.pstate = self._safe(lambda: self._pstate_str(pynvml.nvmlDeviceGetPerformanceState(h)))
-            reasons = self._safe(lambda: int(pynvml.nvmlDeviceGetCurrentClocksThrottleReasons(h)), 0)
+            reasons = self._safe(lambda: int(pynvml.nvmlDeviceGetCurrentClocksThrottleReasons(h))) or 0
             t.throttle_reasons = self._decode_throttle(reasons)
         return t
 
@@ -318,7 +326,10 @@ class NvidiaLinuxBackend(LinuxGpuBackend):
         names = {0: "P0", 1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5", 6: "P6", 7: "P7", 8: "P8", 15: "P15"}
         return names.get(pstate, f"P{pstate}")
 
-    def _decode_throttle(self, reasons: int) -> list[str]:
+    def _decode_throttle(self, reasons) -> list[str]:
+        # NVML may return None/0 when throttle info is unsupported (e.g. WSL).
+        if not reasons:
+            return []
         mapping = {
             1 << 0: "gpu_idle", 1 << 1: "sw_thermal_slowdown", 1 << 2: "sw_power_cap",
             1 << 3: "sw_power_brake", 1 << 4: "sw_low_utilization", 1 << 8: "hw_thermal_slowdown",
