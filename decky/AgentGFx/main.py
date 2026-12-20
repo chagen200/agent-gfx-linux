@@ -31,7 +31,9 @@ DEVICE_NAMES = {
     "1002:164e": "Radeon 680M",
     "1002:15d8": "Radeon Vega",
 }
-MODE_FRAC = {"efficiency": 0.34, "balanced": 0.52, "performance": 0.90}
+# Fraction of the [min, max] TDP span per preset. Tuned against the *clamped*
+# floor (MIN_CAP_W = 3 W): on a 3-29 W Deck these land at ~9.9 / 15.1 / 26.1 W.
+MODE_FRAC = {"efficiency": 0.265, "balanced": 0.465, "performance": 0.888}
 
 # Never offer a "TDP" below this. Some amdgpu boards report power1_cap_min = 0,
 # which would let the UI hand a user a 0 W setting (screen pins off / hangs).
