@@ -1,0 +1,11 @@
+# Normalise all text to LF in the repo so build artifacts (e.g. the Decky
+# plugin zip, whose sha256 is published in the store manifest) hash identically
+# on Windows and CI.
+* text=auto eol=lf
+
+# Keep genuinely binary assets untouched.
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+*.AppImage binary

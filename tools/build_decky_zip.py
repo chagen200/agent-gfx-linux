@@ -78,7 +78,10 @@ def build_zip() -> str:
             info.compress_type = zipfile.ZIP_STORED
             info.external_attr = 0o644 << 16
             with open(src, "rb") as fh:
-                z.writestr(info, fh.read())
+                # Normalise CRLF -> LF so archive bytes never depend on the
+                # checkout's core.autocrlf (Windows CRLF vs CI LF changed the
+                # sha256 and broke Decky's manifest hash check).
+                z.writestr(info, fh.read().replace(b"\r\n", b"\n"))
     return ZIP_PATH
 
 
