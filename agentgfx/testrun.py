@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from . import config
-from .backend.gpu import select_linux_backend
+from .backend.gpu import drm_root, select_linux_backend
 
 # Stable defaults — the Deck GPU hard-resets under much heavier shaders at low
 # TDP, so keep the workload in a reliable envelope.
@@ -35,7 +35,7 @@ DEF_WARMUP = 30
 # Telemetry sampling
 # ---------------------------------------------------------------------------
 def _hwmon_dir() -> Optional[str]:
-    for d in sorted(glob.glob("/sys/class/drm/card0/device/hwmon/hwmon*")):
+    for d in sorted(glob.glob(str(drm_root() / "card0" / "device" / "hwmon" / "hwmon*"))):
         if os.path.exists(os.path.join(d, "power1_average")):
             return d
     return None
@@ -63,7 +63,7 @@ class _Sampler:
         self._t.start()
 
     def _loop(self) -> None:
-        busy = "/sys/class/drm/card0/device/gpu_busy_percent"
+        busy = str(drm_root() / "card0" / "device" / "gpu_busy_percent")
         while not self._stop.is_set():
             if self._hw:
                 p = _read_int(os.path.join(self._hw, "power1_average"))

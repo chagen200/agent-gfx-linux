@@ -60,6 +60,9 @@ jobs:
           python -c "from agentgfx.system.linux_integration import install_polkit; print('Linux integration import OK')"
           python -c "from agentgfx.ui.tray import LinuxTrayApp; print('Tray import OK')"
 
+      - name: Self-test AMD sysfs control path (mock tree, no GPU needed)
+        run: python3 tools/selftest_sysfs.py
+
   build-appimage:
     needs: lint-and-test
     runs-on: ubuntu-latest

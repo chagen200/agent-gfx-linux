@@ -17,6 +17,16 @@ from typing import Any, Optional
 log = logging.getLogger("agentgfx.linux.gpu")
 
 
+def drm_root() -> Path:
+    """Root of the DRM sysfs tree.
+
+    Overridable via AGENTGFX_DRM_ROOT so the AMD/Intel sysfs paths can be
+    exercised against a mock tree on a machine with no amdgpu device
+    (CI, containers, and this repo's own tools/selftest_sysfs.py).
+    """
+    return Path(os.environ.get("AGENTGFX_DRM_ROOT", "/sys/class/drm"))
+
+
 # ---------------------------------------------------------------------------
 # Common data structures
 # ---------------------------------------------------------------------------
@@ -433,7 +443,7 @@ class AmdLinuxBackend(LinuxGpuBackend):
     @classmethod
     def probe(cls) -> bool:
         # Check for amdgpu devices in /sys/class/drm
-        drm_path = Path("/sys/class/drm")
+        drm_path = drm_root()
         if not drm_path.exists():
             return False
         for entry in drm_path.iterdir():
@@ -458,7 +468,7 @@ class AmdLinuxBackend(LinuxGpuBackend):
         self._ok = True
 
     def _find_amd_card(self, index: int) -> Optional[Path]:
-        drm_path = Path("/sys/class/drm")
+        drm_path = drm_root()
         count = 0
         for entry in sorted(drm_path.iterdir()):
             if entry.name.startswith("card") and (entry / "device").exists():
@@ -669,6 +679,18 @@ class AmdLinuxBackend(LinuxGpuBackend):
         if not self._ok:
             return {"ok": False, "error": "AMD backend not initialized"}
         watts = float(watts)
+        # Clamp to the board's advertised rail before writing. Some amdgpu
+        # boards report power1_cap_min = 0 (no usable rail), and a write below
+        # the true minimum is rejected by the kernel with EINVAL — so a naive
+        # write appears to "work" in rocm-smi-less shells but silently no-ops.
+        # Mirror the Decky plugin's 3 W floor when the board advertises none.
+        info = self.static
+        pmin = info.get("power_min_w")
+        pmax = info.get("power_max_w")
+        watts = max(pmin if (pmin and pmin > 0) else 3.0, watts)
+        if pmax and pmax > 0:
+            watts = min(watts, pmax)
+        watts = round(watts, 1)
         # Prefer direct sysfs (amdgpu / Steam Deck TDP). rocm-smi is optional
         # and usually absent on handhelds — never let its absence mask sysfs.
         sysfs_err = "no hwmon path"
@@ -729,7 +751,7 @@ class IntelLinuxBackend(LinuxGpuBackend):
 
     @classmethod
     def probe(cls) -> bool:
-        drm_path = Path("/sys/class/drm")
+        drm_path = drm_root()
         if not drm_path.exists():
             return False
         for entry in drm_path.iterdir():
@@ -753,7 +775,7 @@ class IntelLinuxBackend(LinuxGpuBackend):
         self._ok = True
 
     def _find_intel_card(self, index: int) -> Optional[Path]:
-        drm_path = Path("/sys/class/drm")
+        drm_path = drm_root()
         count = 0
         for entry in sorted(drm_path.iterdir()):
             if entry.name.startswith("card") and (entry / "device").exists():
