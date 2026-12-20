@@ -7,8 +7,13 @@ never drift apart:
     python tools/build_decky_zip.py            # zip + manifest, for the version in package.json
     python tools/build_decky_zip.py --check    # verify zip hash == manifest hash, exit 1 on drift
 
-The zip is written deterministically (fixed timestamps, sorted entries) so
-re-running on the same sources yields the same sha256.
+The zip is written deterministically (fixed timestamps, sorted entries). Entries
+are STORED (uncompressed) rather than DEFLATED on purpose: zlib's compressed
+output is NOT byte-identical across platforms/versions, so a DEFLATED zip built
+in CI hashes differently from the same sources built locally and the store
+manifest's sha256 drifts (Decky's store verifies that hash on install). STORED
+makes the archive a pure function of its inputs, so any machine yields the same
+sha256.
 
 Outputs
 -------
@@ -64,13 +69,13 @@ def plugin_meta() -> dict:
 def build_zip() -> str:
     if os.path.exists(ZIP_PATH):
         os.remove(ZIP_PATH)
-    with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_STORED) as z:
         for arcname in ZIP_FILES:
             src = os.path.join(REPO_ROOT, "decky", arcname)
             if not os.path.exists(src):
                 sys.exit(f"missing required plugin file: {arcname}")
             info = zipfile.ZipInfo(arcname, date_time=FIXED_DATE)
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = zipfile.ZIP_STORED
             info.external_attr = 0o644 << 16
             with open(src, "rb") as fh:
                 z.writestr(info, fh.read())
