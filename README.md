@@ -58,6 +58,26 @@
 
 ---
 
+## 📊 Measured on real hardware
+
+Cyberpunk 2077 built-in benchmark scene, **Steam Deck LCD in Gaming Mode**, same scene each run, MangoHud
+frame data. TDP set via the APU's `power1_cap` (the same slider/presets Agent GFx drives); the frame-cap run
+uses the plugin's own FPS-cap toggle.
+
+| Preset | TDP cap | Avg FPS | Draw | FPS/W | p99 frametime | Hitches / 1000 |
+|--------|--------:|--------:|-----:|------:|--------------:|---------------:|
+| Stock | 15 W | 42.3 | 14.2 W | 2.99 | 1.59× | 16 |
+| **Efficiency** | 9.9 W | 32.4 | **8.7 W** | **3.74** | 1.48× | 9 |
+| Performance | 26.1 W | 43.4 | 13.7 W | 3.16 | 1.57× | 19 |
+| Stock + 30 fps cap | 15 W | 30.0 | 13.5 W | 2.22 | **1.23×** | **1** |
+
+**Efficiency preset: +25% frames-per-watt** — 76.6% of the frames for 61% of the power.
+**Performance preset buys +2.7% FPS (within noise)** — on the Deck the APU is not power-starved; raw FPS
+plateaus at ≥15 W, so uncapping there only spends battery and heat. The **FPS cap cuts hitches 16× → 1 per
+1000 frames** and pulls the p99 tail from 1.59× → 1.23× median. Full writeup + repro: [`docs/benchmarks/`](docs/benchmarks/cyberpunk-2077-steamdeck.md).
+
+---
+
 ## 🚀 Quick Start
 
 ```bash
