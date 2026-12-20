@@ -4,8 +4,10 @@ Double-clicked (no args) launches the tray app; otherwise forwards to CLI.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
+import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -117,6 +119,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    import json
-    import subprocess
     raise SystemExit(main())

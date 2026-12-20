@@ -95,6 +95,7 @@ jobs:
         run: |
           pyinstaller --noconfirm --onefile --windowed \
             --name agentgfx \
+            --paths . \
             --add-data "agentgfx/static:agentgfx/static" \
             --add-data "agentgfx/Modelfile:agentgfx" \
             --hidden-import=agentgfx.backend.gpu \
@@ -109,7 +110,7 @@ jobs:
             --hidden-import=gi.repository.AppIndicator3 \
             --hidden-import=gi.repository.GLib \
             --hidden-import=cairosvg \
-            agentgfx/__main__.py
+            run_agentgfx.py
 
       # appimagetool needs a name-matched icon at the AppDir root (Icon=agentgfx)
       # plus an AppRun launcher. Assemble the AppDir from the PyInstaller onefile

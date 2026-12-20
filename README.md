@@ -242,5 +242,5 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  <sub>Agent GFx v0.2.4 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
+  <sub>Agent GFx v0.2.5 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
 </p>
