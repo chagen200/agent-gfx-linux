@@ -18,7 +18,7 @@ DEFAULT_UPDATE_URL = "gh:chagen200/agent-gfx-linux"
 
 
 def _resolve_url() -> str:
-    url = os.environ.get("AGENTRTX_UPDATE_URL") or "gh:chagen200/agent-gfx-linux"
+    url = os.environ.get("AGENTGFX_UPDATE_URL") or "gh:chagen200/agent-gfx-linux"
     if url.startswith("gh:"):
         repo = url[3:]
         return f"https://api.github.com/repos/{repo}/releases/latest"

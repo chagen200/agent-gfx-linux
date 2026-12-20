@@ -14,9 +14,9 @@
     "visible": true,
     "versions": [
       {
-        "name": "0.2.6",
-        "hash": "5b53228dcda993a9ba318ca097b7ad841c1c9ff2699422d730b53d496eaa3f36",
-        "artifact": "https://github.com/chagen200/agent-gfx-linux/releases/download/v0.2.6/AgentGFx-decky.zip"
+        "name": "0.2.7",
+        "hash": "a3cd9443babc67a156ab7db3e4a77be0500d987d84a6d6961ac9be3a9f93c47c",
+        "artifact": "https://github.com/chagen200/agent-gfx-linux/releases/download/v0.2.7/AgentGFx-decky.zip"
       }
     ]
   }

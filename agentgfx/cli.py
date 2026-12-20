@@ -54,7 +54,8 @@ def cmd_doctor(args) -> int:
 
 def _is_root() -> bool:
     import os
-    return os.geteuid() == 0
+    geteuid = getattr(os, "geteuid", None)
+    return bool(geteuid and geteuid() == 0)
 
 
 def cmd_serve(args) -> int:
@@ -304,6 +305,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("gpus", help="enumerate all GPUs")
     p.set_defaults(func=cmd_gpus)
 
+    ap.add_argument("--version", action="version",
+                    version=f"{config.APP_NAME} {config.APP_VERSION}")
     return ap
 
 

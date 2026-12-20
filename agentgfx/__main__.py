@@ -14,7 +14,9 @@ from pathlib import Path
 
 
 def _is_root() -> bool:
-    return os.geteuid() == 0
+    # POSIX-only: Windows and some embedded builds have no geteuid().
+    geteuid = getattr(os, "geteuid", None)
+    return bool(geteuid and geteuid() == 0)
 
 
 def _needs_root(argv: list[str]) -> bool:
@@ -24,16 +26,19 @@ def _needs_root(argv: list[str]) -> bool:
     root_commands = {
         "doctor", "serve", "tray", "bench", "test", "optimize",
         "memtune", "stress", "hook", "profiles", "cs2", "model",
-        "linux-setup", "gpus",
+        "linux-setup",
     }
     return cmd in root_commands
 
 
 def _relaunch_with_pkexec(argv: list[str]) -> int:
-    """Re-launch with pkexec for root privileges."""
+    """Re-launch with pkexec for root privileges (POSIX only)."""
+    if os.name != "posix":
+        print("Elevation needs a POSIX host (pkexec); re-run with administrator rights.",
+              file=sys.stderr)
+        return -1
     try:
         exe = sys.executable
-        params = " ".join(f'"{arg}"' if " " in arg else arg for arg in argv)
         # pkexec requires a .policy file installed
         cmd = ["pkexec", exe] + argv
         result = subprocess.run(cmd)
@@ -59,6 +64,10 @@ def _log_crash(exc: BaseException) -> Path | None:
 def main() -> int:
     # AUTO-ROOT: Check if we need root and aren't root
     argv = list(sys.argv[1:])
+    if argv[:1] in (["--version"], ["-V"]):
+        from .config import APP_NAME, APP_VERSION
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
     if _needs_root(argv) and not _is_root():
         if not argv or argv[0].lower() in ("tray", "serve", "doctor", "linux-setup"):
             try:

@@ -829,11 +829,31 @@ def select_linux_backend(index: int = 0) -> LinuxGpuBackend:
 
 
 class _DummyBackend(LinuxGpuBackend):
+    """No supported GPU present (or non-Linux host): report cleanly, never raise."""
+
     kind = "unknown"
+
     def __init__(self, index: int = 0):
-        super().__init__(index)
+        # Deliberately skip LinuxGpuBackend.__init__ -> self._init() probe.
+        self.index = index
+        self._lock = threading.RLock()
         self._ok = False
         self._last_error = "No supported GPU found"
+        self._capabilities = {
+            "telemetry": False,
+            "power_limit": False,
+            "fan_control": False,
+            "clock_lock": False,
+        }
+        self._static = StaticInfo(
+            gpu_name="none",
+            driver="none",
+            vram_total_mb=None,
+            power_min_w=None,
+            power_max_w=None,
+            power_default_w=None,
+            fan_count=0,
+        )
 
     def telemetry(self) -> Telemetry:
         import time
