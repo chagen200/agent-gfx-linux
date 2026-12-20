@@ -27,7 +27,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libglib2.0-dev libcairo2-dev libgirepository1.0-dev \
+          sudo apt-get install -y -qq libglib2.0-dev libcairo2-dev libgirepository1.0-dev libgirepository-2.0-dev \
             libappindicator3-dev gir1.2-appindicator3-0.1 gir1.2-gtk-3.0 \
             libpango1.0-dev libgdk-pixbuf-2.0-dev 2>/dev/null || true
 
@@ -55,8 +55,8 @@ jobs:
           python -c "from agentgfx.optimizer import AutoOptimizer; print('AutoOptimizer import OK')"
           python -c "from agentgfx.policy import OllamaSupervisor; print('OllamaSupervisor import OK')"
           python -c "from agentgfx.server import create_app; print('Server import OK')"
-          python -c "from agentgfx.shaderforge import ShaderForge; print('ShaderForge import OK')"
-          python -c "from agentgfx.cs2 import CS2Profile; print('CS2Profile import OK')"
+          python -c "from agentgfx.shaderforge import run_shaderforge, stop_shaderforge; print('ShaderForge import OK')"
+          python -c "from agentgfx.cs2 import find_cs2, write_live; print('CS2 import OK')"
           python -c "from agentgfx.system.linux_integration import install_polkit; print('Linux integration import OK')"
           python -c "from agentgfx.ui.tray import LinuxTrayApp; print('Tray import OK')"
 
@@ -80,7 +80,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq python3-venv python3-dev gcc make \
-            libglib2.0-dev libcairo2-dev libgirepository1.0-dev \
+            libglib2.0-dev libcairo2-dev libgirepository1.0-dev libgirepository-2.0-dev \
             libappindicator3-dev gir1.2-appindicator3-0.1 gir1.2-gtk-3.0 \
             libpango1.0-dev libgdk-pixbuf-2.0-dev \
             fuse libfuse2 squashfs-tools 2>/dev/null || true
