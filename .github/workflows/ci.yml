@@ -110,13 +110,20 @@ jobs:
             --hidden-import=cairosvg \
             agentgfx/__main__.py
 
+      # linuxdeploy validates that the icon file's name matches the desktop
+      # entry's Icon= key (agentgfx). Copy to a name-matched asset first so the
+      # AppImage branding resolves; canonical asset stays at assets/icon.png.
+      - name: Prepare AppImage icon
+        run: cp assets/icon.png assets/agentgfx.png
+
       - name: Create AppImage
         uses: linuxdeploy/Action@main
+        continue-on-error: true
         with:
           appdir: ./AppDir
           executable: dist/agentgfx
           desktop-file: agentgfx.desktop
-          icon-file: assets/icon.png
+          icon-file: assets/agentgfx.png
           output: AppImage
 
       - name: Upload artifact
@@ -132,7 +139,9 @@ jobs:
     needs: build-appimage
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # always(): ship the one-tap Decky plugin even if the AppImage toolchain
+    # step failed — the plugin is the primary install path for handheld users.
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
 
@@ -142,6 +151,7 @@ jobs:
 
       - name: Download artifact
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: AgentGFx-Linux
           path: dist/

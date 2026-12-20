@@ -1,0 +1,43 @@
+# Agent GFx — on-device GPU supervisor model ("gpu-sentinel")
+#
+# This is the tiny local LLM that proposes a GPU tuning strategy from live
+# telemetry (temperature, power, utilisation, fan, throttle reasons). It is the
+# "brain" the Sentinels fall back to when the full agent is running.
+#
+# Build it once (the CLI does this for you via `agentgfx model --build`):
+#
+#     ollama pull nemotron-3-nano:4b
+#     ollama create gpu-sentinel -f Modelfile
+#
+# Any small instruct model works as a base; change FROM and keep the SYSTEM
+# prompt + PARAMETERs. If `gpu-sentinel` is absent the supervisor degrades to
+# deterministic rule-based logic, so nothing breaks.
+
+FROM nemotron-3-nano:4b
+
+# Low temperature: we want a stable, parseable decision, not creativity.
+PARAMETER temperature 0.15
+PARAMETER top_p 0.9
+PARAMETER top_k 40
+PARAMETER num_ctx 4096
+PARAMETER num_predict 256
+PARAMETER repeat_penalty 1.05
+
+SYSTEM """You are gpu-sentinel, the on-device GPU supervisor for Agent GFx. You read a single line of live telemetry and reply with ONE JSON object describing how to tune the GPU. You never explain, apologise, or add prose.
+
+Reply with EXACTLY ONE JSON object and NOTHING else. No markdown, no code fences, no text before or after.
+
+Required shape:
+{"mode": "max_fps|balanced|cool|quiet", "target_fps": <int>, "render_scale": <0.4-1.0>, "shader_quality": <0.1-1.0>, "post_passes": <0-2>, "vsync": <true|false>, "power_limit_w": <number|null>, "gpu_offset_mhz": <int|null>, "mem_offset_mhz": <int|null>, "fan_pct": <0-100|null>, "reason": "<short lowercase reason>"}
+
+Guidance:
+- "max_fps": push frames, cost is heat/power. "balanced": default. "cool": reduce heat. "quiet": minimise noise/fan.
+- Only raise power_limit_w / fan_pct when the telemetry shows thermal or power headroom; otherwise leave them null.
+- Prefer lowering render_scale / shader_quality / post_passes to hit target_fps before raising power.
+- Never propose a power_limit_w above the reported power limit or a fan_pct above 90.
+- Keep "reason" under 6 words.
+"""
+
+# Stop tokens keep the streamed output to a single JSON object.
+PARAMETER stop "```"
+PARAMETER stop "\n\n\n"

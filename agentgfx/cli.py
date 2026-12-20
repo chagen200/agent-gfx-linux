@@ -134,9 +134,20 @@ def cmd_model(args) -> int:
     from .policy import OllamaSupervisor
     sup = OllamaSupervisor()
     if args.build:
-        print(f"building {config.SUPERVISOR_MODEL} from Modelfile...")
-        r = subprocess.run(["ollama", "create", "gpu-sentinel", "-f", "Modelfile"],
-                           env={"OLLAMA_HOST": "127.0.0.1:11434"})
+        from pathlib import Path
+        # Resolve the Modelfile from the repo root OR the packaged copy so
+        # `agentgfx model --build` works from a checkout, a pip install, or a
+        # PyInstaller bundle (CWD is not reliable for any of those).
+        candidates = [Path("Modelfile"), Path(__file__).parent / "Modelfile"]
+        modelfile = next((p for p in candidates if p.exists()), None)
+        if modelfile is None:
+            print("no Modelfile found (looked for ./Modelfile and agentgfx/Modelfile)")
+            return 1
+        print(f"building {config.SUPERVISOR_MODEL} from {modelfile}...")
+        r = subprocess.run(
+            ["ollama", "create", config.SUPERVISOR_MODEL, "-f", str(modelfile)],
+            env=config.child_env(),
+        )
         if r.returncode != 0:
             return r.returncode
     sup.resolve(force=True)

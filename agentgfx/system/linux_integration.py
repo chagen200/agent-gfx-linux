@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from .config import APP_NAME, APP_VERSION
+from ..config import APP_NAME, APP_VERSION
 
 
 # ---------------------------------------------------------------------------
