@@ -1,18 +1,46 @@
 """Agent GFx — Decky Loader plugin backend.
 
-Runs as root (plugin_loader), so it can read GPU telemetry and write the
-Steam Deck TDP (power1_cap) directly. Self-contained: pure sysfs, no deps.
+Runs as root (plugin_loader), so it reads GPU telemetry, writes the TDP
+(`power1_cap`) and edits game configs directly. Works on any AMD handheld
+(Steam Deck / ROG Ally / Legion Go) — all expose the same amdgpu sysfs.
+
+Self-contained: pure sysfs, no deps.
 """
 import glob
 import json
 import os
+import re
 import subprocess
 
 APP_DIR = "/home/deck/agent-gfx-linux"
 APP_PY = APP_DIR + "/.venv/bin/python"
 DEV = "/sys/class/drm/card0/device"
+STEAM_ROOTS = [
+    "/home/deck/.steam/steam",
+    "/home/deck/.local/share/Steam",
+    "/home/deck/.var/app/com.valvesoftware.Steam/.local/share/Steam",
+]
+PROFILE_DIR = "/home/deck/.config/agentgfx"
+PROFILE_FILE = PROFILE_DIR + "/profiles.json"
+
+DEVICE_NAMES = {
+    "1002:163f": "Steam Deck (Van Gogh)",
+    "1002:1435": "Steam Deck OLED (Sephiroth)",
+    "1002:150e": "ROG Ally (Z1)",
+    "1002:15bf": "Z1 Extreme (Ally / Legion Go)",
+    "1002:164e": "Radeon 680M",
+    "1002:15d8": "Radeon Vega",
+}
+MODE_FRAC = {"efficiency": 0.34, "balanced": 0.52, "performance": 0.90}
+MODE_DESC = {
+    "efficiency": "Longest battery, coolest, quietest",
+    "balanced": "Good FPS with sane power (recommended)",
+    "performance": "Max FPS - runs hotter and louder",
+}
+_HAS_ADAPTER = {"1091500"}  # games with a frame-cap adapter
 
 
+# --- sysfs ---------------------------------------------------------------- #
 def _hwmon():
     for d in sorted(glob.glob(DEV + "/hwmon/hwmon*")):
         if os.path.exists(os.path.join(d, "power1_average")):
@@ -28,31 +56,190 @@ def _ri(path):
         return None
 
 
-def _gpu_name():
-    for p in (DEV + "/product_name",):
-        try:
-            v = open(p).read().strip()
-            if v:
-                return v
-        except Exception:
-            pass
-    pci = None
+def _pci():
     try:
         for line in open(DEV + "/uevent").read().splitlines():
             if line.startswith("PCI_ID="):
-                pci = line.split("=", 1)[1].strip().lower()
+                return line.split("=", 1)[1].strip().lower()
     except Exception:
         pass
-    names = {
-        "1002:163f": "AMD Van Gogh (Steam Deck)",
-        "1002:164e": "AMD Radeon 680M",
-        "1002:15d8": "AMD Radeon Vega",
-    }
-    if pci and pci in names:
-        return names[pci]
-    return ("AMD GPU (" + pci + ")") if pci else "AMD GPU"
+    return None
 
 
+def _device_name():
+    try:
+        v = open(DEV + "/product_name").read().strip()
+        if v:
+            return v
+    except Exception:
+        pass
+    pci = _pci()
+    if pci:
+        return DEVICE_NAMES.get(pci, "AMD handheld (" + pci + ")")
+    return "AMD GPU"
+
+
+def _tdp_range():
+    hw = _hwmon()
+    if not hw:
+        return (None, None, None)
+    f = lambda v: round(v / 1e6, 1) if v is not None else None
+    return (f(_ri(hw + "/power1_cap_min")), f(_ri(hw + "/power1_cap_max")),
+            f(_ri(hw + "/power1_cap")))
+
+
+def _set_tdp_w(watts):
+    hw = _hwmon()
+    if not hw:
+        return False
+    lo = _ri(hw + "/power1_cap_min") or 0
+    hi = _ri(hw + "/power1_cap_max") or 0
+    uw = int(float(watts) * 1_000_000)
+    if hi and uw > hi:
+        uw = hi
+    if uw < lo:
+        uw = lo
+    try:
+        with open(hw + "/power1_cap", "w") as fh:
+            fh.write(str(uw))
+        return True
+    except Exception:
+        return False
+
+
+def _deck_ids():
+    try:
+        s = os.stat("/home/deck")
+        return s.st_uid, s.st_gid
+    except Exception:
+        return 1000, 1000
+
+
+def _chown_deck(path):
+    try:
+        uid, gid = _deck_ids()
+        os.chown(path, uid, gid)
+    except Exception:
+        pass
+
+
+# --- Steam / game detection ----------------------------------------------- #
+def _steam_libs():
+    libs = []
+    for root in STEAM_ROOTS:
+        if os.path.isdir(root + "/steamapps"):
+            libs.append(root)
+        try:
+            txt = open(root + "/steamapps/libraryfolders.vdf", errors="ignore").read()
+            for m in re.finditer(r'"path"\s+"([^"]+)"', txt):
+                if os.path.isdir(m.group(1) + "/steamapps"):
+                    libs.append(m.group(1))
+        except Exception:
+            pass
+    seen, out = set(), []
+    for x in libs:
+        if x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out
+
+
+def _manifests():
+    out = {}
+    for lib in _steam_libs():
+        for m in glob.glob(lib + "/steamapps/appmanifest_*.acf"):
+            try:
+                txt = open(m, errors="ignore").read()
+                appid = re.search(r"appmanifest_(\d+)\.acf", m).group(1)
+                name = re.search(r'"name"\s+"([^"]+)"', txt)
+                inst = re.search(r'"installdir"\s+"([^"]+)"', txt)
+                out[appid] = {
+                    "appid": appid,
+                    "name": name.group(1) if name else "?",
+                    "installdir": inst.group(1) if inst else "",
+                    "lib": lib,
+                }
+            except Exception:
+                pass
+    return out
+
+
+def _running_game():
+    manifests = _manifests()
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            exe = os.readlink("/proc/" + pid + "/exe")
+        except Exception:
+            continue
+        if "steamapps/common/" not in exe:
+            continue
+        inst = exe.split("steamapps/common/", 1)[1].split("/", 1)[0]
+        for m in manifests.values():
+            if m["installdir"] and m["installdir"] == inst:
+                return m
+    return None
+
+
+# --- per-game profiles ---------------------------------------------------- #
+def _load_profiles():
+    try:
+        return json.load(open(PROFILE_FILE))
+    except Exception:
+        return {}
+
+
+def _save_profile(appid, profile):
+    try:
+        os.makedirs(PROFILE_DIR, exist_ok=True)
+        _chown_deck(PROFILE_DIR)
+        p = _load_profiles()
+        p[appid] = profile
+        with open(PROFILE_FILE, "w") as fh:
+            json.dump(p, fh, indent=2)
+        _chown_deck(PROFILE_FILE)
+    except Exception:
+        pass
+
+
+# --- game config adapters (unlock the FPS cap) ---------------------------- #
+_CP_SETTINGS = ("pfx/drive_c/users/steamuser/AppData/Local/CD Projekt Red/"
+                "Cyberpunk 2077/UserSettings.json")
+
+
+def _cyberpunk_settings(appid):
+    for lib in _steam_libs():
+        f = "%s/steamapps/compatdata/%s/%s" % (lib, appid, _CP_SETTINGS)
+        if os.path.exists(f):
+            return f
+    return None
+
+
+def _unlock_fps_cap(appid):
+    """Known per-game adapters that remove an FPS cap. Best-effort, root-safe."""
+    if appid == "1091500":  # Cyberpunk 2077
+        f = _cyberpunk_settings(appid)
+        if not f:
+            return False
+        try:
+            cfg = json.load(open(f, encoding="utf-8-sig"))
+            for grp in cfg.get("data", []):
+                for opt in grp.get("options", []):
+                    if opt.get("name") == "MaximumFPS_OnOff":
+                        opt["value"] = False
+                    elif opt.get("name") == "MaximumFPS_Value":
+                        opt["value"] = 240
+            with open(f, "w", encoding="utf-8") as fh:
+                json.dump(cfg, fh, indent=4)
+            _chown_deck(f)  # game runs as deck - keep it writable
+            return True
+        except Exception:
+            return False
+    return False
+
+
+# --- status --------------------------------------------------------------- #
 def _status():
     hw = _hwmon()
 
@@ -60,26 +247,32 @@ def _status():
         return _ri(os.path.join(hw, name)) if hw else None
 
     pw, temp = r("power1_average"), r("temp1_input")
-    cap, capmax = r("power1_cap"), r("power1_cap_max")
+    lo, hi, cur = _tdp_range()
     vram = _ri(DEV + "/mem_info_vram_total")
     gtt = _ri(DEV + "/mem_info_gtt_total")
     used = (_ri(DEV + "/mem_info_vram_used") or 0) + (_ri(DEV + "/mem_info_gtt_used") or 0)
-    util = _ri(DEV + "/gpu_busy_percent")
     total = (vram or 0) + (gtt or 0) if (gtt or 0) > (vram or 0) else (vram or 0)
-    name = _gpu_name()
     writable = bool(hw and os.access(hw + "/power1_cap", os.W_OK))
+    game = _running_game()
     return {
         "vendor": "amd",
-        "name": name or "AMD GPU",
+        "name": _device_name(),
         "driver": "amdgpu",
         "temp_c": round(temp / 1000.0, 1) if temp is not None else None,
         "power_w": round(pw / 1e6, 2) if pw is not None else None,
-        "tdp_w": round(cap / 1e6, 1) if cap is not None else None,
-        "tdp_max_w": round(capmax / 1e6, 1) if capmax is not None else None,
-        "util_pct": util,
+        "tdp_w": cur,
+        "tdp_min_w": lo,
+        "tdp_max_w": hi,
+        "util_pct": _ri(DEV + "/gpu_busy_percent"),
         "vram_used_mb": used // (1024 * 1024) if used else None,
         "vram_total_mb": total // (1024 * 1024) if total else None,
         "caps": {"power_limit": writable},
+        "game": ({
+            "appid": game["appid"],
+            "name": game["name"],
+            "adapter": game["appid"] in _HAS_ADAPTER,
+            "has_profile": game["appid"] in _load_profiles(),
+        } if game else None),
     }
 
 
@@ -88,23 +281,52 @@ class Plugin:
         return _status()
 
     async def set_tdp(self, watts):
-        hw = _hwmon()
-        if not hw:
-            return {"ok": False, "error": "no hwmon"}
-        cap = hw + "/power1_cap"
-        try:
-            lo = _ri(hw + "/power1_cap_min") or 0
-            hi = _ri(hw + "/power1_cap_max") or 0
-            uw = int(float(watts) * 1_000_000)
-            if hi and uw > hi:
-                uw = hi
-            if uw < lo:
-                uw = lo
-            with open(cap, "w") as fh:
-                fh.write(str(uw))
-            return {"ok": True, "tdp_w": uw / 1e6}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+        if not _set_tdp_w(watts):
+            return {"ok": False, "error": "no hwmon / not writable"}
+        return {"ok": True, "tdp_w": _tdp_range()[2]}
+
+    async def optimize(self, mode="balanced"):
+        lo, hi, _ = _tdp_range()
+        applied = None
+        if hi:
+            span = (hi or 0) - (lo or 0)
+            applied = round((lo or 0) + span * MODE_FRAC.get(mode, 0.52), 1)
+            if not _set_tdp_w(applied):
+                applied = None
+        game = _running_game()
+        unlocked = False
+        if game:
+            unlocked = _unlock_fps_cap(game["appid"])
+            _save_profile(game["appid"], {"mode": mode, "tdp_w": applied})
+        return {
+            "ok": True,
+            "mode": mode,
+            "desc": MODE_DESC.get(mode, ""),
+            "tdp_w": applied,
+            "game": game["name"] if game else None,
+            "unlocked_fps_cap": unlocked,
+        }
+
+    async def apply_profile(self):
+        game = _running_game()
+        if not game:
+            return {"ok": False, "error": "No game running"}
+        prof = _load_profiles().get(game["appid"])
+        if not prof:
+            return {"ok": False, "error": "No saved profile for " + game["name"]}
+        if prof.get("tdp_w"):
+            _set_tdp_w(prof["tdp_w"])
+        unlocked = _unlock_fps_cap(game["appid"])
+        return {"ok": True, "game": game["name"], "tdp_w": prof.get("tdp_w"),
+                "mode": prof.get("mode"), "unlocked_fps_cap": unlocked}
+
+    async def unlock_fps(self):
+        game = _running_game()
+        if not game:
+            return {"ok": False, "error": "No game running"}
+        if not _unlock_fps_cap(game["appid"]):
+            return {"ok": False, "error": "No FPS-cap profile for " + game["name"] + " yet"}
+        return {"ok": True, "game": game["name"], "unlocked_fps_cap": True}
 
     async def run_bench(self):
         if not os.path.exists(APP_PY):

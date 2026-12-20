@@ -16,8 +16,12 @@ DEFAULT_HOST = "127.0.0.1"
 ICON_DEFAULT = "bottle"
 ICON_NAMES = ["bottle", "capsule", "bolt", "tile"]
 
-# Safe operating envelope (conservative defaults)
-POWER_FLOOR_W = 50.0
+# Safe operating envelope — OUTER sanity rails only.
+# Real limits are hardware-clamped at runtime (hwmon power1_cap_min/max,
+# nvidia-smi --power-limit min/max), so these only stop a nonsense value.
+# They must fit handhelds (Steam Deck 3-29W, ROG Ally / Legion Go 4-30W)
+# AND desktops (250W+), so the floor cannot be a desktop figure.
+POWER_FLOOR_W = 3.0
 POWER_CEIL_W = 250.0
 TEMP_TARGET_C = 72.0
 TEMP_HARD_C = 82.0

@@ -126,6 +126,24 @@ Open `http://localhost:8972` (or `http://<deck-ip>:8972` from another device) fo
 
 ---
 
+## 🕹️ Steam Deck — one-tap in Gaming Mode (Decky)
+
+Agent GFx ships a **[Decky Loader](https://decky.xyz)** plugin: live telemetry, TDP
+presets, an FPS-cap toggle and an FPS test live right in the Quick Access Menu
+(the **⋯** button) — no terminal, no Desktop Mode.
+
+**Install (sideload):**
+1. Install Decky Loader (Decky Installer, run once from Desktop Mode).
+2. Download `AgentGFx-decky.zip` from the [latest release](https://github.com/chagen200/agent-gfx-linux/releases/latest).
+3. Decky → **⚙ Settings → Developer → Install Plugin from ZIP** → pick the zip.
+4. Press **⋯** in any game → **Agent GFx**.
+
+Tap **Optimize** for one-tap efficiency/fps tuning, drag the slider for manual TDP,
+hit **Unlock FPS cap** or run the built-in **FPS test**. Built on generic `amdgpu`
+sysfs, so it also works on ROG Ally / Legion Go running Bazzite.
+
+---
+
 ## 🏗️ Architecture
 
 ```
@@ -174,7 +192,7 @@ Falls back to deterministic rule-based logic if Ollama unavailable.
 - [ ] **Memory offset auto-tune** (binary search VRAM stability)
 - [ ] **Per-game auto-detect** (background systemd watcher)
 - [ ] **Multi-GPU** (iGPU + dGPU, Optimus/MUX, external monitor detection)
-- [ ] **Steam Deck UI integration** (SteamOS plugin)
+- [x] **Steam Deck UI integration** (Decky plugin — Gaming Mode Quick Access Menu)
 - [ ] **Flatpak** on Flathub
 
 ---
@@ -192,5 +210,5 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  <sub>Agent GFx v0.2.0 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
+  <sub>Agent GFx v0.2.2 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
 </p>

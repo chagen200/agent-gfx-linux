@@ -6,3 +6,8 @@ venv/
 build/
 dist/
 *.AppImage
+
+# Decky plugin frontend is hand-written ESM, served exactly as written.
+# The generic dist/ ignore above would drop it from the repo — keep it.
+!decky/AgentGFx/dist/
+!decky/AgentGFx/dist/index.js
