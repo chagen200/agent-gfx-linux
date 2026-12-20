@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-gfx"
-version = "0.2.1"
+version = "0.2.3"
 description = "Agent GFx (Linux) - local-AI GPU autopilot for Steam Deck, ROG Ally, Legion Go and desktop Linux. NVIDIA, AMD and Intel."
 readme = "README.md"
 license = {text = "MIT"}
@@ -28,7 +28,7 @@ dependencies = [
     "psutil>=5.9",
     "prometheus-client>=0.19",
     "pillow>=10.0",
-    "pycairosvg>=2.5",
+    "cairosvg>=2.5",
 ]
 
 [project.optional-dependencies]
@@ -38,10 +38,11 @@ dev = [
     "ruff>=0.1.0",
     "mypy>=1.7",
 ]
-gpu = [
-    "rocm-smi>=6.0; sys_platform == 'linux'",
-    "intel-gpu-tools>=2.0; sys_platform == 'linux'",
-]
+# GPU telemetry backends (rocm-smi, intel_gpu_top) are distro packages, NOT on PyPI.
+# Agent GFx auto-detects them at runtime and degrades gracefully when absent.
+# Nothing pip-installable belongs here, so the extra is intentionally empty
+# (kept so `pip install agent-gfx[gpu]` stays valid and forward-compatible).
+gpu = []
 gui = [
     "pygobject>=3.44; sys_platform == 'linux'",
     "cairosvg>=2.5; sys_platform == 'linux'",

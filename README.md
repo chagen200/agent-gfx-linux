@@ -152,15 +152,27 @@ Agent GFx ships a **[Decky Loader](https://decky.xyz)** plugin: live telemetry, 
 presets, an FPS-cap toggle and an FPS test live right in the Quick Access Menu
 (the **⋯** button) — no terminal, no Desktop Mode.
 
-**Install (sideload):**
+**Install — one tap (Custom Store):**
 1. Install Decky Loader (Decky Installer, run once from Desktop Mode).
-2. Download `AgentGFx-decky.zip` from the [latest release](https://github.com/chagen200/agent-gfx-linux/releases/latest).
-3. Decky → **⚙ Settings → Developer → Install Plugin from ZIP** → pick the zip.
+2. Decky → **⚙ Settings → General → Store Channel** → choose **Custom**, and paste this URL:
+
+   ```
+   https://raw.githubusercontent.com/chagen200/agent-gfx-linux/master/decky/store/plugins.json
+   ```
+3. Open the **Store** tab → search **Agent GFx** → **Install**.
 4. Press **⋯** in any game → **Agent GFx**.
 
+**Install — from ZIP (offline / pinned version):**
+1. Download `AgentGFx-decky.zip` from the [latest release](https://github.com/chagen200/agent-gfx-linux/releases/latest).
+2. Decky → **⚙ Settings → Developer → Install Plugin from ZIP** → pick the zip.
+
 Tap **Optimize** for one-tap efficiency/fps tuning, drag the slider for manual TDP,
-hit **Unlock FPS cap** or run the built-in **FPS test**. Built on generic `amdgpu`
+toggle the **FPS cap** or run the built-in **FPS test**. Built on generic `amdgpu`
 sysfs, so it also works on ROG Ally / Legion Go running Bazzite.
+
+> Keep the zip and the store manifest in sync: `python tools/build_decky_zip.py`
+> rebuilds `decky/AgentGFx-decky.zip` and rewrites `decky/store/plugins.json` with the
+> matching sha256 (`--check` exits non-zero if they ever drift).
 
 ---
 

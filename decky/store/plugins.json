@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "name": "Agent GFx",
+    "author": "Chase Hagen",
+    "description": "Local GPU autopilot for Steam Deck — live telemetry, TDP control and an FPS benchmark, right in the Quick Access Menu.",
+    "tags": [
+      "gpu",
+      "performance",
+      "power-management",
+      "utility"
+    ],
+    "image_url": "https://raw.githubusercontent.com/chagen200/agent-gfx-linux/master/assets/banner.svg",
+    "visible": true,
+    "versions": [
+      {
+        "name": "0.2.3",
+        "hash": "4eed5224a95bbc64ff8dd74337ab7402967f5d17c11aee8ec717c91a4c73dc11",
+        "artifact": "https://github.com/chagen200/agent-gfx-linux/releases/download/v0.2.3/AgentGFx-decky.zip"
+      }
+    ]
+  }
+]
