@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..config import APP_NAME, APP_VERSION, ICON_DEFAULT
-from .icons import make_icon, NAMES
+from ..icons import make_icon, NAMES
 from ..settings import settings
 
 log = logging.getLogger("agentgfx.linux.tray")
