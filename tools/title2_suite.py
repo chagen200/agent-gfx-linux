@@ -20,6 +20,8 @@ import subprocess
 import sys
 import time
 import types
+import atexit
+import signal
 
 RAIL = "/sys/class/drm/card0/device/hwmon/hwmon6/power1_cap"
 PLUGIN = "/home/deck/homebrew/plugins/AgentGFx/main.py"
@@ -45,6 +47,34 @@ PRE = os.environ.get("T2_PRELAUNCH", "")
 
 JOBS = sys.argv[1:] or ["10", "15"]
 RESULTS = os.environ.get("T2_RESULTS", BENCH + "/title2_results.jsonl")
+
+# Rail-restore FAILSAFE. A long sweep (game launch + dwell + analyze per point) can take
+# minutes; if its launching SSH session ends, the run is killed mid-flight and the footer
+# at the bottom of main() NEVER executes -- which is exactly how the rail got left at 11 W.
+# Restore the original rail on normal exit AND on SIGTERM/SIGINT/SIGHUP.
+_ORIG_RAIL = None
+
+
+def _restore_rail(signum=None, frame=None):
+    try:
+        if _ORIG_RAIL:
+            with open(RAIL, "w") as fh:
+                fh.write(str(_ORIG_RAIL))
+    except Exception:
+        pass
+    if signum is not None:
+        raise SystemExit(0)
+
+
+for _sig in (getattr(signal, "SIGTERM", None), getattr(signal, "SIGINT", None),
+             getattr(signal, "SIGHUP", None)):
+    if _sig is None:
+        continue
+    try:
+        signal.signal(_sig, _restore_rail)
+    except Exception:
+        pass
+atexit.register(_restore_rail)
 
 UEINI_BODY = """[/Script/Engine.GameUserSettings]
 bUseVSync=False
@@ -166,9 +196,11 @@ def run_one(g, tag, tdp_w):
 
 
 def main():
+    global _ORIG_RAIL
     os.makedirs(BENCH, exist_ok=True)
     g = load_plugin()
     orig_tdp = rd(RAIL)
+    _ORIG_RAIL = orig_tdp
     seeded = seed_ue_ini()
     print("[title2-suite] start %s appid=%s exe=%s rail=%s orig_cap=%s rpc_ok=%s ueini=%s prelaunch=%s"
           % (time.strftime("%Y-%m-%d %H:%M:%S"), APPID, EXE, orig_tdp, ORIG_CAP,
