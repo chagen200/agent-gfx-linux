@@ -61,8 +61,8 @@
 ## 📊 Measured on real hardware
 
 Cyberpunk 2077 built-in benchmark scene, **Steam Deck LCD in Gaming Mode**, same scene each run, MangoHud
-frame data. TDP set via the APU's `power1_cap` (the same slider/presets Agent GFx drives); the frame-cap run
-uses the plugin's own FPS-cap toggle.
+frame data. TDP set via the APU's `power1_cap` (the same rail Agent GFx drives); the frame-cap run
+uses the plugin's own **FPS cap** control (set/clear, exposed in the Quick Access Menu).
 
 | Preset | TDP cap | Avg FPS | Draw | FPS/W | p99 frametime | Hitches / 1000 |
 |--------|--------:|--------:|-----:|------:|--------------:|---------------:|
@@ -149,12 +149,12 @@ Open `http://localhost:8972` (or `http://<deck-ip>:8972` from another device) fo
 ## 🕹️ Steam Deck — one-tap in Gaming Mode (Decky)
 
 Agent GFx ships a **[Decky Loader](https://decky.xyz)** plugin: live telemetry, TDP
-presets, an FPS-cap toggle and an FPS test live right in the Quick Access Menu
-(the **⋯** button) — no terminal, no Desktop Mode.
+presets, a real **FPS cap** control (30 / 40 / 60 / off) and an FPS test live right
+in the Quick Access Menu (the **⋯** button) — no terminal, no Desktop Mode.
 
 **Install — one tap (Custom Store):**
 1. Install Decky Loader (Decky Installer, run once from Desktop Mode).
-2. Decky → **⚙ Settings → General → Store Channel** → choose **Custom**, and paste this URL:
+2. Decky → **⚙ Settings → Custom Store** → paste this URL and add it:
 
    ```
    https://raw.githubusercontent.com/chagen200/agent-gfx-linux/master/decky/store/plugins.json
@@ -166,9 +166,10 @@ presets, an FPS-cap toggle and an FPS test live right in the Quick Access Menu
 1. Download `AgentGFx-decky.zip` from the [latest release](https://github.com/chagen200/agent-gfx-linux/releases/latest).
 2. Decky → **⚙ Settings → Developer → Install Plugin from ZIP** → pick the zip.
 
-Tap **Optimize** for one-tap efficiency/fps tuning, drag the slider for manual TDP,
-toggle the **FPS cap** or run the built-in **FPS test**. Built on generic `amdgpu`
-sysfs, so it also works on ROG Ally / Legion Go running Bazzite.
+Tap **Optimize** for one-tap efficiency tuning, tap a TDP preset for manual control,
+set the **FPS cap** (30 / 40 / 60 / off) or run the built-in **FPS test**. Built on
+generic `amdgpu` sysfs (not Deck-only paths), so the same controls target other
+modern AMD handhelds such as ROG Ally and Legion Go.
 
 > Keep the zip and the store manifest in sync: `python tools/build_decky_zip.py`
 > rebuilds `decky/AgentGFx-decky.zip` and rewrites `decky/store/plugins.json` with the
@@ -225,6 +226,7 @@ Falls back to deterministic rule-based logic if Ollama unavailable.
 - [ ] **Per-game auto-detect** (background systemd watcher)
 - [ ] **Multi-GPU** (iGPU + dGPU, Optimus/MUX, external monitor detection)
 - [x] **Steam Deck UI integration** (Decky plugin — Gaming Mode Quick Access Menu)
+- [x] **In-QAM FPS cap control** (set 30 / 40 / 60 fps or off, per game)
 - [ ] **Flatpak** on Flathub
 
 ---
@@ -242,5 +244,5 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  <sub>Agent GFx v0.2.8 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
+  <sub>Agent GFx v0.2.9 • <a href="https://github.com/chagen200/agent-gfx-linux">github.com/chagen200/agent-gfx-linux</a> • By <a href="https://github.com/chagen200">chagen200</a> • Windows version: <a href="https://github.com/chagen200/agent-gfx">agent-gfx</a></sub>
 </p>

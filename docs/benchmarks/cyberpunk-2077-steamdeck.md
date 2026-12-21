@@ -7,8 +7,8 @@
 
 ## Method
 Four runs on the same scene. TDP set by writing the APU's `power1_cap` (hwmon) — exactly what the Agent GFx
-slider/presets do. The frame-cap run edits the game's own `MaximumFPS_OnOff`/`MaximumFPS_Value` — exactly
-what the plugin's **FPS cap** toggle does. Each run is a fresh launch, cold to warm shader cache.
+TDP presets do. The frame-cap run edits the game's own `MaximumFPS_OnOff`/`MaximumFPS_Value` — exactly
+what the plugin's **FPS cap** control (30 / 40 / 60 / off) does in the Quick Access Menu. Each run is a fresh launch, cold to warm shader cache.
 
 ## Results
 
@@ -35,8 +35,8 @@ p99.9 spike from 2.06× → 1.50×. Frame pacing is visibly smoother even though
 
 ## Caveats (honest)
 - **Raising raw FPS on this title** needs an *uncapped* game — CP2077 already ships uncapped, so the FPS-cap
-  toggle shows no gain *here*. It pays off on titles that ship locked (30/60), where unlocking lets the extra
-  TDP actually show up.
+  control shows no raw-FPS gain *here* (it helps the frametime tail instead). It pays off on titles that ship
+  locked (30/60), where unlocking lets the extra TDP actually show up.
 - Efficiency mode has a **heavier tail** (p99.9 3.36× vs 2.06×) — a few frames stretch long when the APU sits
   near its power floor. It's a trade: fewer watts, slightly lumpier 1-in-1000 frames.
 - Single scene, single pass — treat-run-to-run variance as roughly ±3% FPS.

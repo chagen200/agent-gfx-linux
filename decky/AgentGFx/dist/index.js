@@ -21,6 +21,7 @@ class Backend {
   async optimize(mode) { return await call("optimize", mode); }
   async applyProfile() { return await call("apply_profile"); }
   async unlockFps() { return await call("unlock_fps"); }
+  async setFpsCap(fps) { return await call("set_fps_cap", fps); }
   async bench() { return await call("run_bench"); }
 }
 
@@ -63,6 +64,15 @@ function Panel({ backend }) {
       title: "Agent GFx · " + (r?.mode || mode),
       body: r?.ok ? (bits.join(" · ") || r.desc) : `Failed: ${r?.error}`,
     });
+    setBusy(false); refresh();
+  };
+
+  const doFpsCap = async (fps) => {
+    setBusy(true);
+    const r = await backend.setFpsCap(fps);
+    toaster.toast({ title: "Agent GFx", body: r?.ok
+      ? (fps ? `FPS cap ${fps} applied · ${r.game}` : `FPS cap off · ${r.game}`)
+      : `Failed: ${r?.error}` });
     setBusy(false); refresh();
   };
 
@@ -117,17 +127,17 @@ function Panel({ backend }) {
     ),
 
     R.createElement(Sec, { title: "FPS cap" },
-      R.createElement(Row, null, R.createElement(Btn, {
-        disabled: busy || !game,
-        onClick: async () => {
-          setBusy(true);
-          const r = await backend.unlockFps();
-          toaster.toast({ title: "Agent GFx", body: r?.ok ? `FPS cap unlocked · ${r.game}` : `Failed: ${r?.error}` });
-          setBusy(false); refresh();
-        }
-      }, "Unlock FPS cap")),
+      R.createElement(Row, null, R.createElement("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap" } },
+        [30, 40, 60].map((f) => R.createElement(Btn, {
+          key: f, disabled: busy || !(game && game.adapter),
+          onClick: () => doFpsCap(f),
+        }, `${f} fps`)),
+        R.createElement(Btn, { key: "off", disabled: busy || !(game && game.adapter), onClick: () => doFpsCap(0) }, "Off"))),
       R.createElement(Row, null, R.createElement("div", { style: { color: "#67707b" } },
-        game ? (game.adapter ? "Removes this game's frame cap so a higher TDP actually shows up." : "No frame-cap profile for this title yet.") : "Launch a game first.")),
+        game ? (game.adapter
+          ? `Caps the frame rate to smooth the frametime tail — less stutter, cooler runs. Current: ${game.fps_cap ? game.fps_cap + " fps" : "off"}.`
+          : "No frame-cap profile for this title yet.")
+          : "Launch a game first.")),
     ),
 
     R.createElement(Sec, { title: "FPS benchmark" },

@@ -281,32 +281,73 @@ def _cyberpunk_settings(appid):
     return None
 
 
+_CP_FPS_OFF = 240  # value written when a cap is disabled (the game ignores it)
+
+
+def _write_fps_cap(appid, fps):
+    """Set or clear a known game's internal frame cap. Best-effort, root-safe.
+
+    fps > 0 sets the cap to that value; fps == 0 (or None) clears it. Returns
+    the value actually written, or None when the game has no adapter / the
+    settings file or keys were not found - so callers never report success on a
+    silent no-op.
+    """
+    if appid != "1091500":  # Cyberpunk 2077 - only adapter shipped today
+        return None
+    f = _cyberpunk_settings(appid)
+    if not f:
+        return None
+    on = bool(fps)
+    want = int(fps) if on else _CP_FPS_OFF
+    try:
+        cfg = json.load(open(f, encoding="utf-8-sig"))
+        found = False
+        for grp in cfg.get("data", []):
+            for opt in grp.get("options", []):
+                if opt.get("name") == "MaximumFPS_OnOff":
+                    found = True
+                    opt["value"] = on
+                elif opt.get("name") == "MaximumFPS_Value":
+                    found = True
+                    opt["value"] = want
+        if not found:
+            return None  # schema didn't match - do NOT claim success
+        with open(f, "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh, indent=4)
+        _chown_deck(f)  # game runs as deck - keep it writable
+        return want
+    except Exception:
+        return None
+
+
 def _unlock_fps_cap(appid):
-    """Known per-game adapters that remove an FPS cap. Best-effort, root-safe."""
-    if appid == "1091500":  # Cyberpunk 2077
-        f = _cyberpunk_settings(appid)
-        if not f:
-            return False
-        try:
-            cfg = json.load(open(f, encoding="utf-8-sig"))
-            found = False
-            for grp in cfg.get("data", []):
-                for opt in grp.get("options", []):
-                    if opt.get("name") == "MaximumFPS_OnOff":
-                        found = True
-                        opt["value"] = False
-                    elif opt.get("name") == "MaximumFPS_Value":
-                        found = True
-                        opt["value"] = 240
-            if not found:
-                return False  # schema didn't match - do NOT claim success
-            with open(f, "w", encoding="utf-8") as fh:
-                json.dump(cfg, fh, indent=4)
-            _chown_deck(f)  # game runs as deck - keep it writable
-            return True
-        except Exception:
-            return False
-    return False
+    """Remove a known game's frame cap (used by one-tap Optimize)."""
+    return _write_fps_cap(appid, 0) is not None
+
+
+def _read_fps_cap(appid):
+    """Current frame cap: an int when enabled, 0 when off, None if unknown."""
+    if appid != "1091500":
+        return None
+    f = _cyberpunk_settings(appid)
+    if not f:
+        return None
+    try:
+        cfg = json.load(open(f, encoding="utf-8-sig"))
+        on = val = None
+        for grp in cfg.get("data", []):
+            for opt in grp.get("options", []):
+                if opt.get("name") == "MaximumFPS_OnOff":
+                    on = opt.get("value")
+                elif opt.get("name") == "MaximumFPS_Value":
+                    val = opt.get("value")
+        if on is None:
+            return None
+        if not on:
+            return 0
+        return int(val) if isinstance(val, (int, float)) else None
+    except Exception:
+        return None
 
 
 # --- status --------------------------------------------------------------- #
@@ -342,6 +383,7 @@ def _status():
             "name": game["name"],
             "adapter": game["appid"] in _HAS_ADAPTER,
             "has_profile": game["appid"] in _load_profiles(),
+            "fps_cap": _read_fps_cap(game["appid"]) if game["appid"] in _HAS_ADAPTER else None,
         } if game else None),
     }
 
@@ -397,6 +439,24 @@ class Plugin:
         if not _unlock_fps_cap(game["appid"]):
             return {"ok": False, "error": "No FPS-cap profile for " + game["name"] + " yet"}
         return {"ok": True, "game": game["name"], "unlocked_fps_cap": True}
+
+    async def set_fps_cap(self, fps):
+        """Set (fps 1-240) or clear (0) the running game's internal frame cap."""
+        game = _running_game()
+        if not game:
+            return {"ok": False, "error": "No game running"}
+        if game["appid"] not in _HAS_ADAPTER:
+            return {"ok": False, "error": "No frame-cap profile for " + game["name"] + " yet"}
+        try:
+            fps = int(fps)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "fps must be a number"}
+        if fps < 0 or fps > 240:
+            return {"ok": False, "error": "fps must be 0 (off) or 1-240"}
+        written = _write_fps_cap(game["appid"], fps)
+        if written is None:
+            return {"ok": False, "error": "Could not write " + game["name"] + " settings"}
+        return {"ok": True, "game": game["name"], "fps_cap": written if fps else 0}
 
     async def run_bench(self):
         if not os.path.exists(APP_PY):

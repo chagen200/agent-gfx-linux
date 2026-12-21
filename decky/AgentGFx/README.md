@@ -1,38 +1,50 @@
-# Agent GFx — Decky Loader plugin
+# Agent GFx — Steam Deck plugin
 
-GPU autopilot in the Steam Deck **Gaming Mode** Quick Access Menu (··· button):
-live telemetry + TDP presets + an on-device FPS benchmark (baseline vs tuned).
+Local GPU autopilot for handhelds, right in the Quick Access Menu. No terminal,
+no config files — live telemetry, one-tap tuning, a real FPS-cap control and a
+built-in benchmark.
 
-## Install
+## Install (one tap)
 
-Copy the `AgentGFx/` folder into the Decky plugins directory and reload:
+1. Open **Decky Loader** in Gaming Mode (the plug icon in the Quick Access Menu).
+2. **⚙ Settings → Custom Store** → paste this URL and add it:
 
-```bash
-cp -r AgentGFx /home/deck/homebrew/plugins/
-sudo systemctl restart plugin_loader
-```
+   ```
+   https://raw.githubusercontent.com/chagen200/agent-gfx-linux/master/decky/store/plugins.json
+   ```
 
-Or zip the `AgentGFx/` folder and use **Decky → Settings → Developer → Install
-from zip**.
+3. Open the **Store** tab, find **Agent GFx** and tap **Install**. It appears in
+   the Quick Access Menu immediately — no reboot, no CLI.
 
-## What it does
+That's the whole install. Updates arrive the same way: Decky shows a new version
+in the store and you tap **Update**. To pin a version offline instead, download
+`AgentGFx-decky.zip` from the latest release and use
+**⚙ Settings → Developer → Install Plugin from ZIP**.
 
-- **Live telemetry** — temp, GPU power, utilisation, VRAM (APU-aware: vram+gtt),
-  current/max TDP. Polls `get_status()` every 1.5 s from `/sys/class/drm/card0`.
-- **Power (TDP)** — one-tap presets (4/6/8/10/12/15 W) written straight to
-  `power1_cap` (runs as root via Decky, so no sudo/polkit needed).
-- **FPS benchmark** — runs the Agent GFx `test` harness (`baseline` vs `agent`
-  power cap) and shows the fps + fps/W delta.
+## What you get
 
-## Backend API (`main.py`)
+- **Live telemetry** — temp, package power, GPU utilisation and VRAM, refreshing
+  every 1.5 s.
+- **One-tap optimize** — Battery / Balanced / Performance presets that apply a
+  sensible TDP (and clear a known game's frame cap) in a single tap.
+- **Power (TDP)** — tap 4–25 W to set the APU power limit directly.
+- **FPS cap** — set **30 / 40 / 60 fps** or **Off** for the running game.
+  Capping smooths the frametime tail and cuts microstutter on handhelds.
+- **FPS benchmark** — a quick baseline-vs-tuned synthetic test.
 
-| method | args | returns |
-|---|---|---|
-| `get_status` | — | telemetry snapshot |
-| `set_tdp` | `watts: number` | `{ok, tdp_w}` |
-| `run_bench` | — | `{ok, baseline_fps, agent_fps, fps_per_w_gain, ...}` |
+## Requirements
 
-Self-contained: the backend is pure sysfs (no Python deps). `run_bench` shells
-out to the app venv at `/home/deck/agent-gfx-linux/.venv`.
+- Steam Deck, ROG Ally, Legion Go or any AMD handheld on a recent kernel
+  (`amdgpu` + `hwmon` power rail). Non-AMD features fall back gracefully.
+- SteamOS / Bazzite with **Decky Loader** installed.
 
-Frontend (`dist/index.js`) is hand-written ESM — no Node build step required.
+## Notes
+
+- Per-game frame caps are **best-effort adapters** for titles the plugin has
+  been taught (Cyberpunk 2077 today); more ship over time. For other games the
+  TDP and telemetry controls still work.
+- TDP is written to the standard `amdgpu` `power1_cap` rail, so it targets any
+  modern AMD handheld — not just the Deck.
+
+MIT-licensed. Version lives in `plugin.json` / `package.json`; the release
+artifact is built deterministically by `tools/build_decky_zip.py`.

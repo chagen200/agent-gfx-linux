@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 APP_NAME = "Agent GFx"
-APP_VERSION = "0.2.8"
+APP_VERSION = "0.2.9"
 APP_TAGLINE = "A tiny local AI agent that tunes your GPU live."
 
 # Default self-update source
