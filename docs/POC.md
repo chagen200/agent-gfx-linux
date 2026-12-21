@@ -153,6 +153,13 @@ was run against **Diablo IV** (`appid 2344520`, Proton 11.0), driven through its
 intro into live 3D gameplay by scripted input. Every pass is **100 % GPU-bound**
 (`util` 99.2–99.5 %), so TDP is the only lever. Raw rows: `tools/d4_tdp_ladder.jsonl`.
 
+The same two band points (11 W / 15 W) were then re-driven through the **deployed
+plugin's own QAM RPC** (`Plugin.set_tdp`, v0.2.9) via `tools/title2_suite.py` — the
+identical code path a Quick-Access-Menu tap runs — and returned **27.5 / 31.2 FPS**,
+a within-noise match to the raw-write ladder, with the rail read back at exactly
+each set-point. The shipped one-tap button performs the same work as the isolated
+bench, not a lower-fidelity approximation. Raw rows: `tools/d4_rpc_confirm.jsonl`.
+
 | TDP set | read W | avg FPS | **FPS/W** | median FT | p99 (×) | p99.9 (×) | hitch% | util% | temp °C |
 |--------:|-------:|--------:|----------:|----------:|--------:|----------:|-------:|------:|--------:|
 | 8 W | 7.94 | 20.3 | **2.56** | 52.8 ms | 1.39 | 1.60 | 0.4 | 99.4 | 74 |

@@ -30,6 +30,25 @@ dwell; the game is terminated by the harness after the analysis window.
 
 Raw rows: `tools/d4_tdp_ladder.jsonl`.
 
+## Reproduced through the shipped plugin's QAM RPC path
+
+The ladder above sets the rail with a raw `power1_cap` write, which isolates the
+hardware from our own code. To prove the *shipped* one-tap control does the same
+job, the same two band points were re-driven through the **deployed** Decky
+plugin's real RPC (`Plugin.set_tdp` in `/home/deck/homebrew/plugins/AgentGFx/`,
+v0.2.9) via `tools/title2_suite.py` — the identical code path a Quick-Access-Menu
+tap runs. Same title, same 150 s dwell / 40 s discard, no manual rail writes.
+
+| TDP set | RPC | read W | avg FPS | **FPS/W** | median FT | p99 (×) | p99.9 (×) | hitch% | util% | temp °C | frames |
+|--------:|:---:|-------:|--------:|----------:|----------:|--------:|----------:|-------:|------:|--------:|-------:|
+| 11 W | ok | 11.0 | 27.5 | **2.51** | 35.7 ms | 1.36 | 1.60 | 0.3 | 99.5 | 78 | 1101 |
+| 15 W | ok | 15.0 | 31.2 | **2.10** | 33.4 ms | 1.28 | 1.32 | 0.0 | 99.3 | 84 | 1247 |
+
+Result: **27.5 / 31.2 FPS — a within-noise match to the raw-write ladder
+(27.6 / 31.2)**, with the rail read back at exactly the RPC's set-point. The
+shipped button is not a wrapper around a script; it drives the same `amdgpu`
+`power1_cap` the isolated bench does. Raw rows: `tools/d4_rpc_confirm.jsonl`.
+
 ## Findings
 
 1. **100 % GPU-bound at every point** (`util` 99.2–99.5 %). The APU is never
@@ -56,3 +75,15 @@ On a second, unrelated AAA title, Agent GFx's TDP lever reproduces the CP2077
 result: **raise FPS with more watts up to ~15 W draw, then it's pure waste**; the
 **efficiency band is 8–12 W** (~2.5 FPS/W here, 88–100 % of the FPS ceiling), and
 that is exactly what a "Battery / Balanced / Performance" preset set should map to.
+
+## Other titles attempted (recorded, not cherry-picked)
+
+Kept for honesty — these did *not* contribute to the ladder:
+
+- **Baldur's Gate 3** (`appid 1086940`): reached gameplay through the same QAM RPC
+  path (`util` ~76 %), but the title's own **30 FPS limiter** clamped every point to
+  exactly 30.0 FPS, so it exposes no TDP→FPS transfer function. Usable only as a
+  *capped* control (proves the panel can command a title and read its frametimes).
+- **Borderlands 4** (`appid 1285190`): would not render — `amdxcffx64.dll` missing
+  in the Proton prefix plus a `BadWindow` X error and no MangoHud CSV. No data claim
+  is made from it.
