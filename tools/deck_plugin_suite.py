@@ -22,11 +22,14 @@ RAIL = "/sys/class/drm/card0/device/hwmon/hwmon6/power1_cap"
 PLUGIN = "/home/deck/homebrew/plugins/AgentGFx/main.py"
 RUNNER = "/home/deck/cp2077_bench.py"
 BENCH = "/home/deck/bench"
-RESULTS = BENCH + "/plugin_results.jsonl"
 ORIG_CAP = 30
 
 # (tag, frame-cap [0=off], TDP watts) -- mirrors the echo-driven uncapped trio.
 JOBS = [("p10_u", 0, 10), ("p15_u", 0, 15), ("p26_u", 0, 26)]
+RESULTS = BENCH + "/plugin_results.jsonl"
+if len(sys.argv) > 1:  # `plugin_suite.py 6 8 10 ...` -> uncapped TDP ladder sweep
+    JOBS = [("p%02d_u" % int(a), 0, int(a)) for a in sys.argv[1:]]
+    RESULTS = BENCH + "/plugin_sweep.jsonl"
 
 
 def rd(p):
