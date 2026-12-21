@@ -80,10 +80,15 @@ that is exactly what a "Battery / Balanced / Performance" preset set should map 
 
 Kept for honesty — these did *not* contribute to the ladder:
 
-- **Baldur's Gate 3** (`appid 1086940`): reached gameplay through the same QAM RPC
-  path (`util` ~76 %), but the title's own **30 FPS limiter** clamped every point to
-  exactly 30.0 FPS, so it exposes no TDP→FPS transfer function. Usable only as a
-  *capped* control (proves the panel can command a title and read its frametimes).
+- **Baldur's Gate 3** (`appid 1086940`): reaches gameplay through the same QAM RPC
+  path, but it is **frame-rate-limited, not GPU-bound**, so it exposes no TDP→FPS
+  transfer function. Its cap is the `RefreshRateNumerator/Denominator` ratio (there is
+  no separate vsync key); forcing `240/1` still held every point at **flat 30.0 FPS**
+  (`util` 67–74 %, hitch 0.0 % — the GPU is idling on the limiter), and a run *without*
+  the uncap sat at 8.7–9.4 FPS with **~36 % hitch** (a shader-compile/menu state, not
+  clean gameplay). The sweep also self-terminated after two points. Usable only as a
+  *capped* control (proves the panel can command a title and read its frametimes);
+  **no performance claim is drawn from it.**
 - **Borderlands 4** (`appid 1285190`): would not render — `amdxcffx64.dll` missing
   in the Proton prefix plus a `BadWindow` X error and no MangoHud CSV. No data claim
   is made from it.
