@@ -9,6 +9,7 @@ Self-contained: pure sysfs, no deps.
 import glob
 import json
 import os
+import platform
 import re
 import subprocess
 
@@ -365,10 +366,12 @@ def _status():
     total = (vram or 0) + (gtt or 0) if (gtt or 0) > (vram or 0) else (vram or 0)
     writable = bool(hw and os.access(hw + "/power1_cap", os.W_OK))
     game = _running_game()
+    prof = (_load_profiles().get(game["appid"]) or {}) if game else {}
     return {
         "vendor": "amd",
         "name": _device_name(),
         "driver": "amdgpu",
+        "kernel": platform.release(),
         "temp_c": round(temp / 1000.0, 1) if temp is not None else None,
         "power_w": round(pw / 1e6, 2) if pw is not None else None,
         "tdp_w": cur,
@@ -379,6 +382,7 @@ def _status():
         "vram_total_mb": total // (1024 * 1024) if total else None,
         "caps": {"power_limit": writable},
         "game": ({
+            "mode": prof.get("mode"),
             "appid": game["appid"],
             "name": game["name"],
             "adapter": game["appid"] in _HAS_ADAPTER,

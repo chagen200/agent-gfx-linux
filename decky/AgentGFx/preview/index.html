@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent GFx · QAM preview</title>
+<style>
+  :root { color-scheme: dark; }
+  html,body { margin:0; height:100%; background:#05090d; font-family:"Motiva Sans","Segoe UI","Noto Sans",Roboto,sans-serif; }
+  .deck { display:flex; min-height:100vh; }
+  .scrim { flex:1 1 auto; background:
+      radial-gradient(90% 60% at 18% 8%, rgba(90,140,190,.20), transparent 60%),
+      radial-gradient(70% 50% at 78% 90%, rgba(160,70,40,.16), transparent 65%),
+      linear-gradient(160deg,#0a1620,#05090d 70%); }
+  .qam { width:340px; flex:0 0 340px; background:linear-gradient(180deg,#101a23,#0a1117 60%,#080d12);
+    border-left:1px solid rgba(255,255,255,.06); box-shadow:-24px 0 60px rgba(0,0,0,.55); display:flex; flex-direction:column; }
+  .qamhead { display:flex; align-items:center; gap:9px; height:46px; padding:0 12px; border-bottom:1px solid rgba(255,255,255,.055); flex:0 0 auto; }
+  .back { width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.07); display:grid; place-items:center; color:#cfd8e3; font-size:11px; }
+  .qamhead .crumb { font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#8b98a6; font-weight:700; }
+  .qamhead .sp { flex:1 1 auto; }
+  .qamhead .dot { width:7px; height:7px; border-radius:50%; background:#3d4a57; }
+  .scroll { overflow-y:auto; padding:2px 12px 26px; flex:1 1 auto; }
+  .qam .DialogHeader { font-size:15px; font-weight:700; color:#e9eef4; letter-spacing:-.01em; margin:6px 2px 2px; }
+  .PanelSectionRow { margin:0; }
+  .PanelSection { padding:0; }
+  #err { color:#ff8f8f; font:11.5px ui-monospace,monospace; white-space:pre-wrap; padding:10px 2px; }
+  ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="scrim"></div>
+  <div class="qam">
+    <div class="qamhead"><div class="back">‹</div><div class="crumb">Quick Access</div><div class="sp"></div><div class="dot"></div></div>
+    <div class="scroll"><div id="root"></div><div id="err"></div></div>
+  </div>
+</div>
+<script type="module">
+import React from "https://esm.sh/react@18.3.1";
+import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
+
+window.SP_REACT = React;
+
+const FakeFocus = React.forwardRef((p, ref) => {
+  const { onActivate, onGamepadFocus, onGamepadBlur, onOKActionDescription, okText, children, ...rest } = p;
+  return React.createElement("div", {
+    ...rest, ref,
+    onClick: onActivate || p.onClick,
+    onMouseEnter: onGamepadFocus, onMouseLeave: onGamepadBlur,
+  }, children);
+});
+
+const DFL = {
+  Focusable: FakeFocus,
+  PanelSection: (p) => React.createElement("div", { className: "PanelSection" }, p.children),
+  PanelSectionRow: (p) => React.createElement("div", { className: "PanelSectionRow" }, p.children),
+  staticClasses: { Title: "DialogHeader" },
+  IconsModule: { Performance: (p) => React.createElement("span", p, "◆") },
+  definePlugin: (f) => f(),
+};
+window.DFL = DFL;
+window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit = {
+  connect: () => ({
+    toaster: { toast: (o) => console.log("[toast]", o && o.body) },
+    call: async (name, arg) => {
+      if (name === "get_status") return window.FAKE_STATUS;
+      if (name === "run_bench") return {
+        ok: true, baseline_fps: 30.2, agent_fps: 128.4,
+        baseline_power: 13.9, agent_power: 12.3,
+        fps_per_w_gain: "2.17 → 10.44 fps/W",
+      };
+      if (name === "get_status") { /* handled above */ }
+      if (name === "optimize") return { ok: true, mode: arg, tdp_w: 10, game: "Diablo IV", unlocked_fps_cap: false, desc: "applied" };
+      return { ok: true, game: "Diablo IV", tdp_w: arg || 10, fps_cap: arg || 0 };
+    },
+  }),
+};
+
+// Deck-shaped fixture: Van Gogh APU, mid-session, 40 fps cap.
+const Q = new URLSearchParams(location.search);
+const V = (Q.get("vendor") || "amd").toLowerCase();
+window.FAKE_STATUS = {
+  name: V === "nvidia" ? "NVIDIA GeForce RTX 3080" : V === "intel" ? "Intel Iris Xe Graphics" : "AMD Custom GPU 0932",
+  temp_c: 61.4, power_w: 9.8, util_pct: 78, tdp_w: 10, tdp_max_w: 15,
+  vram_used_mb: 1420, vram_total_mb: 8192,
+  caps: { power_limit: true },
+  game: { name: "Diablo IV", adapter: true, has_profile: true, fps_cap: 40 },
+};
+
+// Fill the trend buffers so the preview shows real history instead of flat lines.
+(function seed() {
+  const base = window.FAKE_STATUS;
+  window.__seed = { t: 0 };
+  setInterval(() => {
+    const k = (window.__seed.t += 1);
+    base.temp_c = 58 + 5 * Math.sin(k / 9) + Math.sin(k / 2.2) * 0.7;
+    base.power_w = 9.2 + Math.sin(k / 6) * 1.1 + Math.sin(k / 1.7) * 0.35;
+    base.util_pct = 74 + Math.sin(k / 11) * 14 + Math.sin(k / 3) * 4;
+  }, 380);
+})();
+
+try {
+  const mod = await import("../dist/index.js");
+  if (Q.get("bench") === "1") {
+    // click the bench CTA once mounted
+    setTimeout(() => {
+      const btns = [...document.querySelectorAll("div")].filter((d) => /^Run FPS test$/.test(d.textContent || ""));
+      if (btns.length) btns[btns.length - 1].click();
+    }, 1200);
+  }
+  const plugin = mod.default;
+  createRoot(document.getElementById("root")).render(
+    React.createElement(React.Fragment, null, plugin.title, plugin.content));
+} catch (e) {
+  document.getElementById("err").textContent = (e && (e.stack || e.message)) || String(e);
+}
+</script>
+</body>
+</html>
