@@ -1,6 +1,7 @@
 """FastAPI server + REST API for the Linux dashboard."""
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -87,6 +88,14 @@ def create_app(sentinel: Optional[Sentinel] = None) -> FastAPI:
         _sentinel = sentinel
     app = FastAPI(title=config.APP_NAME, version=config.APP_VERSION)
 
+    @app.middleware("http")
+    async def _revalidate_static(request, call_next):
+        """Make browsers revalidate assets instead of trusting a heuristic cache."""
+        resp = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
     if STATIC.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
 
@@ -96,6 +105,43 @@ def create_app(sentinel: Optional[Sentinel] = None) -> FastAPI:
         if idx.exists():
             return HTMLResponse(idx.read_text(encoding="utf-8"))
         return HTMLResponse("<h1>Agent GFx</h1><p>UI missing.</p>")
+
+    def _proof_payload():
+        """Measured-proof bundle produced by tools/build_proof.py."""
+        p = STATIC / "proof.json"
+        if not p.exists():
+            return {"available": False, "reason": "run tools/build_proof.py"}
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["available"] = True
+            return data
+        except Exception as exc:  # corrupt file should not take the page down
+            log.warning("proof.json unreadable: %s", exc)
+            return {"available": False, "reason": str(exc)}
+
+    @app.get("/api/proof")
+    def api_proof():
+        return JSONResponse(_proof_payload())
+
+    @app.get("/proof.json")
+    def proof_json():
+        """Same bundle, at the path showcase.html fetches when it is not inlined."""
+        return JSONResponse(_proof_payload())
+
+    @app.get("/showcase", response_class=HTMLResponse)
+    def showcase():
+        page = STATIC / "showcase.html"
+        if not page.exists():
+            return HTMLResponse("<h1>Agent GFx</h1><p>Showcase missing.</p>")
+        html = page.read_text(encoding="utf-8")
+        # Inline the measured data so the page is self-contained when hosted
+        # statically (portfolio mirror, screenshot exports) and still live when
+        # served by the app (it also polls /api/snapshot for the live chart).
+        try:
+            blob = json.dumps(_proof_payload(), separators=(",", ":"))
+        except Exception:
+            blob = "null"
+        return HTMLResponse(html.replace("/*__PROOF_JSON__*/null", blob, 1))
 
     @app.get("/health")
     def health():
@@ -207,7 +253,7 @@ def create_app(sentinel: Optional[Sentinel] = None) -> FastAPI:
     @app.get("/api/bench")
     def bench_status():
         s = get_sentinel()
-        return s.bench or {"running": False}
+        return getattr(s, "bench", None) or {"running": False, "steps": []}
 
     @app.post("/api/optimize")
     def optimize_run(body: OptimizeBody):

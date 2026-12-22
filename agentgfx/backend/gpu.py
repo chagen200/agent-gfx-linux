@@ -58,6 +58,7 @@ class Telemetry:
     throttle_reasons: list[str] = None
     power_default_w: Optional[float] = None
     is_apu: bool = False
+    fps: Optional[float] = None  # frames/s sampled with this reading
 
 
 @dataclass

@@ -1,0 +1,379 @@
+{
+ "generated": "2026-12-22T04:46:03Z",
+ "app": {
+  "name": "Agent GFx",
+  "version": "0.2.9",
+  "tagline": "Local GPU supervisor \u2014 vendor-aware, telemetry-driven"
+ },
+ "device": {
+  "label": "Steam Deck LCD",
+  "gpu": "AMD custom APU \"Van Gogh\"",
+  "driver": "amdgpu",
+  "os": "SteamOS 3.x, Gaming Mode (gamescope)",
+  "proton": "11.0",
+  "control": "power1_cap sysfs write (and plugin QAM RPC)"
+ },
+ "headline": [
+  {
+   "key": "fps_per_w",
+   "label": "Frames per watt",
+   "value": 3.74,
+   "baseline": 2.99,
+   "delta_pct": 25.1,
+   "unit": "FPS/W",
+   "better": "up",
+   "note": "Efficiency preset vs stock at 8.65 W vs 14.16 W"
+  },
+  {
+   "key": "frames_kept",
+   "label": "Frames kept",
+   "value": 76.6,
+   "unit": "%",
+   "better": "up",
+   "note": "for 61% of the power draw"
+  },
+  {
+   "key": "hitches",
+   "label": "Hitches / 1000 frames",
+   "value": 1.0,
+   "baseline": 16.0,
+   "factor": 16.0,
+   "unit": "",
+   "better": "down",
+   "note": "30 fps cap vs uncapped, same 15 W TDP (16 \u2192 1)"
+  },
+  {
+   "key": "p99",
+   "label": "p99 frametime",
+   "value": 1.23,
+   "baseline": 1.59,
+   "delta_pct": -22.6,
+   "unit": "\u00d7 median",
+   "better": "down",
+   "note": "tail tightened by the frame cap"
+  },
+  {
+   "key": "d4_peak",
+   "label": "Diablo IV peak FPS/W",
+   "value": 2.56,
+   "unit": "FPS/W",
+   "better": "up",
+   "note": "at 7.94 W read (20.3 FPS, 1.6\u00d7 p99.9)"
+  },
+  {
+   "key": "sweep_peak",
+   "label": "Sweep peak FPS/W",
+   "value": 3.824,
+   "unit": "FPS/W",
+   "better": "up",
+   "note": "best of 8 points across 6\u201326 W TDP set"
+  }
+ ],
+ "timeline": [
+  {
+   "date": "2026-12-20",
+   "title": "Cyberpunk 2077 A/B",
+   "kind": "cp2077",
+   "metric": "+25.1% FPS/W"
+  },
+  {
+   "date": "2026-12-20",
+   "title": "Diablo IV TDP ladder",
+   "kind": "d4",
+   "metric": "efficiency band 8\u201311 W"
+  },
+  {
+   "date": "2026-12-20",
+   "title": "Plugin QAM TDP RPC",
+   "kind": "d4rpc",
+   "metric": "set_tdp verified through the shipped plugin"
+  },
+  {
+   "date": "2026-12-20",
+   "title": "TDP sweep",
+   "kind": "sweep",
+   "metric": "8 points, 6\u201315 W"
+  }
+ ],
+ "cp2077": {
+  "title": "Cyberpunk 2077",
+  "appid": "1091500",
+  "scene": "built-in -benchmark scene, 64 s capture, load frames dropped",
+  "runs": [
+   {
+    "name": "Baseline (stock)",
+    "kind": "baseline",
+    "tdp_w": 15.0,
+    "fps": 42.3,
+    "draw_w": 14.16,
+    "fps_per_w": 2.99,
+    "median_ms": 22.5,
+    "p99": 1.59,
+    "p999": 2.06,
+    "hitch_pct": 1.6
+   },
+   {
+    "name": "Efficiency",
+    "kind": "efficiency",
+    "tdp_w": 9.9,
+    "fps": 32.4,
+    "draw_w": 8.65,
+    "fps_per_w": 3.74,
+    "median_ms": 29.77,
+    "p99": 1.48,
+    "p999": 3.36,
+    "hitch_pct": 0.9
+   },
+   {
+    "name": "Performance",
+    "kind": "performance",
+    "tdp_w": 26.1,
+    "fps": 43.4,
+    "draw_w": 13.74,
+    "fps_per_w": 3.16,
+    "median_ms": 21.94,
+    "p99": 1.57,
+    "p999": 1.81,
+    "hitch_pct": 1.9
+   },
+   {
+    "name": "Baseline + 30 fps cap",
+    "kind": "baseline_cap",
+    "tdp_w": 15.0,
+    "fps": 30.0,
+    "draw_w": 13.51,
+    "fps_per_w": 2.22,
+    "median_ms": 33.34,
+    "p99": 1.23,
+    "p999": 1.5,
+    "hitch_pct": 0.1
+   }
+  ],
+  "source": "docs/benchmarks/cyberpunk-2077-steamdeck.md"
+ },
+ "d4": {
+  "title": "Diablo IV",
+  "appid": "2344520",
+  "scene": "live world via scripted input, 40 s capture, GPU-bound throughout",
+  "ladder": [
+   {
+    "tdp_set_w": 8.0,
+    "read_w": 7.94,
+    "fps": 20.3,
+    "fps_per_w": 2.56,
+    "median_ms": 52.8,
+    "p99": 1.39,
+    "p999": 1.6,
+    "hitch_pct": 0.4,
+    "util_pct": 99.4,
+    "temp_c": 74.0,
+    "frames": 812
+   },
+   {
+    "tdp_set_w": 11.0,
+    "read_w": 10.94,
+    "fps": 27.6,
+    "fps_per_w": 2.52,
+    "median_ms": 42.0,
+    "p99": 1.13,
+    "p999": 1.23,
+    "hitch_pct": 0.0,
+    "util_pct": 99.4,
+    "temp_c": 76.0,
+    "frames": 1106
+   },
+   {
+    "tdp_set_w": 15.0,
+    "read_w": 14.96,
+    "fps": 31.2,
+    "fps_per_w": 2.09,
+    "median_ms": 30.0,
+    "p99": 1.81,
+    "p999": 1.89,
+    "hitch_pct": 2.6,
+    "util_pct": 99.2,
+    "temp_c": 83.0,
+    "frames": 1247
+   },
+   {
+    "tdp_set_w": 20.0,
+    "read_w": 14.98,
+    "fps": 31.1,
+    "fps_per_w": 2.08,
+    "median_ms": 30.4,
+    "p99": 1.79,
+    "p999": 1.89,
+    "hitch_pct": 2.4,
+    "util_pct": 99.5,
+    "temp_c": 82.0,
+    "frames": 1245
+   },
+   {
+    "tdp_set_w": 25.0,
+    "read_w": 15.02,
+    "fps": 31.2,
+    "fps_per_w": 2.08,
+    "median_ms": 35.2,
+    "p99": 1.25,
+    "p999": 1.36,
+    "hitch_pct": 0.0,
+    "util_pct": 99.5,
+    "temp_c": 82.0,
+    "frames": 1247
+   }
+  ],
+  "rpc": [
+   {
+    "tdp_set_w": 11.0,
+    "read_w": 11.0,
+    "fps": 27.5,
+    "fps_per_w": 2.51,
+    "median_ms": 35.7,
+    "p99": 1.36,
+    "p999": 1.6,
+    "hitch_pct": 0.3,
+    "util_pct": 99.5,
+    "temp_c": 78.0,
+    "frames": 1101
+   },
+   {
+    "tdp_set_w": 15.0,
+    "read_w": 15.0,
+    "fps": 31.2,
+    "fps_per_w": 2.1,
+    "median_ms": 33.4,
+    "p99": 1.28,
+    "p999": 1.32,
+    "hitch_pct": 0.0,
+    "util_pct": 99.3,
+    "temp_c": 84.0,
+    "frames": 1247
+   }
+  ],
+  "rpc_note": "reproduced by driving the shipped plugin's QAM TDP RPC",
+  "source": "docs/benchmarks/diablo-iv-steamdeck.md"
+ },
+ "sweep": {
+  "title": "Cyberpunk 2077 TDP sweep",
+  "appid": "1091500",
+  "points": [
+   {
+    "tdp_set_w": 6.0,
+    "power_w": 5.91,
+    "fps": 18.28,
+    "fps_per_w": 3.093,
+    "util_pct": 87.5,
+    "temp_c": 62.0,
+    "cap": 0
+   },
+   {
+    "tdp_set_w": 8.0,
+    "power_w": 7.89,
+    "fps": 30.17,
+    "fps_per_w": 3.824,
+    "util_pct": 88.2,
+    "temp_c": 65.0,
+    "cap": 0
+   },
+   {
+    "tdp_set_w": 10.0,
+    "power_w": 9.61,
+    "fps": 36.5,
+    "fps_per_w": 3.798,
+    "util_pct": 85.4,
+    "temp_c": 65.0,
+    "cap": 0
+   },
+   {
+    "tdp_set_w": 12.0,
+    "power_w": 11.32,
+    "fps": 40.61,
+    "fps_per_w": 3.587,
+    "util_pct": 85.3,
+    "temp_c": 73.0,
+    "cap": 0
+   },
+   {
+    "tdp_set_w": 15.0,
+    "power_w": 13.97,
+    "fps": 43.85,
+    "fps_per_w": 3.139,
+    "util_pct": 82.6,
+    "temp_c": 79.0,
+    "cap": 60
+   },
+   {
+    "tdp_set_w": 18.0,
+    "power_w": 14.1,
+    "fps": 43.75,
+    "fps_per_w": 3.103,
+    "util_pct": 85.5,
+    "temp_c": 78.0,
+    "cap": 0
+   },
+   {
+    "tdp_set_w": 22.0,
+    "power_w": 13.97,
+    "fps": 43.82,
+    "fps_per_w": 3.137,
+    "util_pct": 85.5,
+    "temp_c": 78.0,
+    "cap": 0
+   },
+   {
+    "tdp_set_w": 26.0,
+    "power_w": 14.13,
+    "fps": 43.74,
+    "fps_per_w": 3.095,
+    "util_pct": 84.6,
+    "temp_c": 78.0,
+    "cap": 0
+   }
+  ],
+  "source": "tools/deck_sweep.jsonl + tools/deck_results.jsonl"
+ },
+ "excluded": [
+  {
+   "title": "Baldur's Gate 3",
+   "appid": "1086940",
+   "reason": "engine frame-capped, not GPU-bound \u2014 held 30.0 FPS even forced to 240/1, so it produced no signal. Not used for any claim."
+  },
+  {
+   "title": "Borderlands 4",
+   "appid": "1285190",
+   "reason": "would not render under Proton (amdxcffx64.dll missing in the prefix, BadWindow) \u2014 no capture, no claim."
+  }
+ ],
+ "sources": [
+  {
+   "file": "docs/benchmarks/cyberpunk-2077-steamdeck.md",
+   "sha256_16": "65b9eea46dd043a8",
+   "bytes": 3249
+  },
+  {
+   "file": "docs/benchmarks/diablo-iv-steamdeck.md",
+   "sha256_16": "ab9018a8ade890ea",
+   "bytes": 5699
+  },
+  {
+   "file": "tools/deck_sweep.jsonl",
+   "sha256_16": "0825f3dd3cae3fda",
+   "bytes": 4360
+  },
+  {
+   "file": "tools/deck_results.jsonl",
+   "sha256_16": "8a35b4ed41b8cc6c",
+   "bytes": 6424
+  },
+  {
+   "file": "tools/d4_tdp_ladder.jsonl",
+   "sha256_16": "79d0d6bfaae55444",
+   "bytes": 1407
+  },
+  {
+   "file": "tools/d4_rpc_confirm.jsonl",
+   "sha256_16": "3d0f5277f9eb700e",
+   "bytes": 773
+  }
+ ]
+}

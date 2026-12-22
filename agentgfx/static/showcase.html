@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Agent GFx — measured proofs</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  /* showcase-only: hero band + no rail */
+  .show { max-width: 1120px; margin: 0 auto; padding: 0 28px 64px; }
+  .hero { position: relative; padding: 52px 0 30px; }
+  .hero .kicker { font: 600 11.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--brand); }
+  .hero h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.06; letter-spacing: -.03em; margin: 12px 0 12px; max-width: 20ch; }
+  .hero h1 em { font-style: normal; color: var(--brand); }
+  .hero p { color: var(--ink-2); max-width: 68ch; font-size: 15px; line-height: 1.6; margin: 0; }
+  .hero .devrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .live { display: flex; align-items: center; gap: 9px; font: 500 12.5px var(--mono); color: var(--ink-2); }
+  .live b { color: var(--ink); font-weight: 600; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 var(--good); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(63,185,80,.5) } 70% { box-shadow: 0 0 0 9px rgba(63,185,80,0) } 100% { box-shadow: 0 0 0 0 rgba(63,185,80,0) } }
+  .stickyhead { position: sticky; top: 0; z-index: 6; backdrop-filter: blur(14px); background: rgba(6,8,11,.82); border-bottom: 1px solid var(--line); }
+  .stickyhead .in { max-width: 1120px; margin: 0 auto; padding: 11px 28px; display: flex; align-items: center; gap: 12px; }
+  .stickyhead .mark { margin: 0; }
+  .stickyhead .spacer { flex: 1 }
+  .foot { color: var(--ink-3); font: 12px var(--mono); padding: 26px 0 0; border-top: 1px solid var(--line); margin-top: 34px; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .foot a { color: var(--ink-2) }
+  h2.sec { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin: 34px 0 12px; }
+  @media (min-width: 900px) { #headline.cols-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .show { padding: 0 16px 44px } .stickyhead .in { padding: 10px 16px } }
+</style>
+</head>
+<body>
+<header class="stickyhead">
+  <div class="in">
+    <div class="mark">
+      <div class="mark-glyph">GFx</div>
+      <div><div class="mark-name">Agent GFx</div><div class="mark-sub">measured proofs</div></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="live" id="live"><span class="pulse"></span><span id="liveTxt">waiting for telemetry…</span></div>
+  </div>
+</header>
+
+<div class="show">
+  <section class="hero">
+    <div class="kicker">Proof of work · not a marketing claim</div>
+    <h1>Every frame this agent gives back, <em>measured on the hardware.</em></h1>
+    <p>Agent GFx is a local supervisor that tunes GPU power, clocks and frame pacing in real time. These are the captured runs behind the numbers — the same files that ship in the repo, hashed and dated below. Where a run was excluded, it is named.</p>
+    <div class="devrow" id="devrow"></div>
+  </section>
+
+  <div class="grid cols-4 stagger" id="headline"></div>
+
+  <h2 class="sec">Captured runs</h2>
+  <div class="grid split" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-hd"><h2 id="t1">Measured A/B</h2><span class="sub" id="s1"></span></div>
+      <div class="chartbox"><canvas id="c1"></canvas><div class="tip" id="tip1"></div></div>
+      <div class="chart-legend" id="l1"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h2 id="t2">TDP ladder</h2><span class="sub" id="s2"></span></div>
+      <div class="chartbox"><canvas id="c2"></canvas><div class="tip" id="tip2"></div></div>
+      <div class="chart-legend" id="l2"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-hd"><h2 id="t3">Power sweep</h2><span class="sub" id="s3"></span></div>
+    <div class="chartbox"><canvas id="c3"></canvas><div class="tip" id="tip3"></div></div>
+    <div class="chart-legend" id="l3"></div>
+  </div>
+
+  <h2 class="sec">All measurements</h2>
+  <div class="card">
+    <div class="card-bd flush" style="overflow:auto">
+      <table class="tbl" id="tbl">
+        <thead><tr><th>Run</th><th>TDP W</th><th>FPS</th><th>FPS/W</th><th>p99 ×med</th><th>p99.9 ×med</th><th>Hitch %</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="sec">Method &amp; provenance</h2>
+  <div class="grid split">
+    <div class="card"><div class="card-bd"><div class="note honesty" id="method"></div></div></div>
+    <div class="card"><div class="card-bd"><div class="note" id="prov"></div></div></div>
+  </div>
+
+  <div class="foot">
+    <span>Generated <b id="gen">—</b></span>
+    <span>Build <b id="ver">—</b></span>
+    <span><a href="/">Dashboard</a></span>
+    <span><a href="https://github.com/chagen200/agent-gfx-linux" rel="noopener">github.com/chagen200/agent-gfx-linux</a></span>
+  </div>
+</div>
+
+<script>window.__PROOF = /*__PROOF_JSON__*/null;</script>
+<script src="/static/core.js"></script>
+<script src="/static/showcase.js"></script>
+</body>
+</html>

@@ -76,6 +76,8 @@ class Sentinel:
 
         # Load advanced mode from settings
         self.advanced = bool(settings.get("advanced", False))
+        # Benchmark state (surfaced by GET /api/bench); None until a run starts
+        self.bench: Optional[dict] = None
 
         self.user_target_fps = self.refresh_hz
         self.supervisor = OllamaSupervisor(model or config.SUPERVISOR_MODEL)
@@ -104,7 +106,8 @@ class Sentinel:
         self._llm_pending = False
         self._last_apply_ts = 0.0
 
-        self.log("boot", f"{config.APP_NAME} on {self.gpu.static.get('gpu_name')} "
+        name = self.gpu.static.get("gpu_name") or "unknown GPU"
+        self.log("boot", f"{config.APP_NAME} watching {name} "
                          f"@ {self.refresh_hz} Hz; power control={'on' if self.allow_power else 'off'}")
         if autostart:
             self.start()
@@ -193,6 +196,7 @@ class Sentinel:
                 tel = self.gpu.telemetry()
                 tel.ts = time.time()
                 tel.vendor = self.gpu.kind
+                tel.fps = self.fps_now
                 with self._lock:
                     self.telemetry.append(tel)
                     self.wear.add(tel.temp_c or 0, tel.power_w or 0)
@@ -314,3 +318,87 @@ class Sentinel:
     def stop_shader(self) -> dict:
         from .shaderforge import stop_shaderforge
         return stop_shaderforge()
+
+    # ------------------------------------------------------------------
+    # Benchmark: walk a quality ladder and record what each step is worth.
+    # Runs in the server's bench thread; progress is published on self.bench
+    # so GET /api/bench can stream it to the UI.
+    # ------------------------------------------------------------------
+    BENCH_LADDER = (
+        (1.00, 1.00, 1),
+        (0.90, 0.90, 1),
+        (0.80, 0.70, 0),
+        (0.70, 0.55, 0),
+        (0.60, 0.45, 0),
+    )
+
+    def _sample_window(self, seconds: float) -> dict:
+        """Average the live counters over `seconds` and report the step."""
+        import statistics
+
+        fps, pwr, tmp, util = [], [], [], []
+        t0 = time.time()
+        while time.time() - t0 < seconds:
+            if self.fps_now is not None:
+                fps.append(float(self.fps_now))
+            if self.telemetry:
+                t = self.telemetry[-1]
+                for bucket, val in ((pwr, t.power_w), (tmp, t.temp_c), (util, t.gpu_util_pct)):
+                    if val is not None:
+                        bucket.append(float(val))
+            time.sleep(0.25)
+
+        mean = lambda v: statistics.fmean(v) if v else None  # noqa: E731
+        med = statistics.median(fps) if fps else None
+        hitch = (sum(1 for f in fps if f < med * 0.8) / len(fps) * 100.0) if med else None
+        fps_avg, pwr_avg = mean(fps), mean(pwr)
+        return {
+            "fps": fps_avg,
+            "power_w": pwr_avg,
+            "fps_per_w": (fps_avg / pwr_avg) if (fps_avg and pwr_avg) else None,
+            "temp_c": mean(tmp),
+            "util_pct": mean(util),
+            "hitch_pct": hitch,
+            "samples": len(fps),
+        }
+
+    def run_comparison(self, duration: float = 20.0, start_quality: float = 1.0,
+                       target_fps: Optional[int] = None) -> dict:
+        ladder = [r for r in self.BENCH_LADDER if r[1] <= start_quality + 1e-6] or [self.BENCH_LADDER[0]]
+        started = time.time()
+        self.bench = {"running": True, "started": started, "duration": duration,
+                      "steps": [], "index": 0, "total": len(ladder)}
+        prev = self.decision.to_dict()
+        prev_enabled = self.enabled
+        steps: list = []
+        log.info("bench: %d steps x %.1fs", len(ladder), duration)
+        try:
+            self.set_enabled(False)
+            cap = target_fps or prev.get("target_fps") or 60
+            for i, (scale, qual, post) in enumerate(ladder):
+                self.set_manual(render_scale=scale, shader_quality=qual, post_passes=post,
+                                target_fps=cap, vsync=False)
+                self.log("bench", f"step {i + 1}/{len(ladder)}: scale {scale:.2f}, quality {qual:.2f}")
+                time.sleep(min(2.0, max(0.5, duration * 0.12)))
+                st = self._sample_window(duration)
+                st.update({"quality": qual, "scale": scale, "post": post, "index": i})
+                steps.append(st)
+                self.bench["steps"] = steps
+                self.bench["index"] = i + 1
+            best = max(steps, key=lambda s: s["fps_per_w"] or 0) if steps else None
+            self.bench = {"running": False, "started": started, "finished": time.time(),
+                          "duration": duration, "steps": steps, "best": best,
+                          "result": {"steps": steps, "best": best}}
+            self.log("bench", "done: best " + (
+                f"{best['fps']:.1f} fps at {best['quality']:.2f} quality" if best and best.get("fps") else "no samples"))
+            return self.bench
+        finally:
+            try:
+                self.set_manual(**{k: prev[k] for k in
+                                   ("mode", "target_fps", "render_scale", "shader_quality", "post_passes", "vsync")
+                                   if prev.get(k) is not None})
+                with self._lock:
+                    self.decision.reason = prev.get("reason") or "restored"
+            except Exception as exc:  # never leave the agent in a manual state
+                log.warning("bench restore failed: %s", exc)
+            self.set_enabled(prev_enabled)

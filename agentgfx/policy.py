@@ -139,12 +139,15 @@ class OllamaSupervisor:
     def _rule_based(self, state: dict) -> Decision:
         """Deterministic fallback when LLM unavailable."""
         t = state
-        temp = t.get("temp_c", 0)
-        power = t.get("power_w", 0)
-        power_limit = t.get("power_limit_w", 170)
-        util = t.get("gpu_util_pct", 0)
-        fps = t.get("fps_now", 0)
-        target = t.get("fps_target", 144)
+        def num(key, default):
+            v = t.get(key)
+            return default if v is None else v
+        temp = num("temp_c", 0)
+        power = num("power_w", 0)
+        power_limit = num("power_limit_w", 170)
+        util = num("gpu_util_pct", 0)
+        fps = num("fps_now", 0)
+        target = num("fps_target", 144)
         throttle = t.get("throttle_reasons", [])
 
         # Temperature-based mode
